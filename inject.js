@@ -597,6 +597,11 @@
     }
   });
 
+  function getMainVideoElement(player) {
+    if (!player) return null;
+    return player.querySelector("video.html5-main-video") || player.querySelector("video");
+  }
+
   window.addEventListener("YT_SPEED_SET", (ev) => {
     const rate = Number(ev.detail?.rate);
     if (!Number.isFinite(rate) || rate < 0.25 || rate > 4) return;
@@ -618,10 +623,88 @@
       }
     } catch {}
 
-    const video =
-      player.querySelector("video.html5-main-video") || player.querySelector("video");
+    const video = getMainVideoElement(player);
     if (video && Math.abs(video.playbackRate - rate) > 0.001) {
       video.playbackRate = rate;
+    }
+  });
+
+  // =========================================================
+  // PLAYER ZONE GESTURES BRIDGE (MAIN WORLD)
+  // =========================================================
+  window.addEventListener("YT_PLAYER_SEEK", (ev) => {
+    const delta = Number(ev.detail?.delta);
+    if (!Number.isFinite(delta) || delta === 0) return;
+
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+
+    const video = getMainVideoElement(player);
+    let cur = NaN;
+    let minTime = 0;
+    let maxTime = Infinity;
+
+    try {
+      if (typeof player.getCurrentTime === "function") {
+        cur = Number(player.getCurrentTime());
+      }
+    } catch {}
+    if (!Number.isFinite(cur) && video && Number.isFinite(video.currentTime)) {
+      cur = video.currentTime;
+    }
+    if (!Number.isFinite(cur)) return;
+
+    try {
+      if (typeof player.getDuration === "function") {
+        const d = Number(player.getDuration());
+        if (Number.isFinite(d) && d > 0) maxTime = d;
+      }
+    } catch {}
+    if (!Number.isFinite(maxTime) && video) {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        maxTime = video.duration;
+      } else if (video.seekable?.length > 0) {
+        minTime = video.seekable.start(0);
+        maxTime = video.seekable.end(video.seekable.length - 1);
+      }
+    }
+
+    const target = Math.max(minTime, Math.min(maxTime, cur + delta));
+    try {
+      if (typeof player.seekTo === "function") {
+        player.seekTo(target, true);
+        return;
+      }
+    } catch {}
+    if (video) {
+      video.currentTime = target;
+    }
+  });
+
+  window.addEventListener("YT_PLAYER_TOGGLE_PLAY", () => {
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+
+    const video = getMainVideoElement(player);
+    const isPlaying = video ? !video.paused && !video.ended : false;
+
+    try {
+      if (isPlaying) {
+        if (typeof player.pauseVideo === "function") {
+          player.pauseVideo();
+          return;
+        }
+      } else if (typeof player.playVideo === "function") {
+        player.playVideo();
+        return;
+      }
+    } catch {}
+
+    if (!video) return;
+    if (isPlaying) {
+      video.pause();
+    } else {
+      video.play()?.catch?.(() => {});
     }
   });
 

@@ -4,9 +4,9 @@
 
 # OneClick
 
-**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel), 3) scroll video quality (`144p`–`4K/8K` + `Auto`).**
+**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel anywhere on the video), 3) scroll video quality (`144p`–`4K/8K` + `Auto`), and 4) invisible 3-zone video click & double-click gestures.**
 
-![Version](https://img.shields.io/badge/version-2.3.0-2ba640?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.4.0-2ba640?style=flat-square)
 ![Manifest](https://img.shields.io/badge/manifest-V3-065fd4?style=flat-square)
 ![Browsers](https://img.shields.io/badge/browsers-Chrome%20%7C%20Brave%20%7C%20Edge-1f2328?style=flat-square)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20local-6e7681?style=flat-square)
@@ -27,7 +27,7 @@
 
 ### 2. Speed
 - **One-click `1.5x` toggle:** Click the **`1x` / `1.5x`** pill inside the player bar to switch between normal and `1.5x` without opening YouTube menus.
-- **Scroll any speed (`0.25x` – `4x`):** Scroll directly on the pill (`0.25x` steps), or hover to pick a preset / drag the fine slider (`0.05x` steps, or hold `Shift` while scrolling).
+- **Scroll anywhere on the video (`0.25x` – `4x`):** Scroll up or down over any portion of the video player (or directly on the speed pill) to step speed (`0.25x` steps, or hold `Shift` for `0.05x` fine steps) with a crisp auto-fading on-screen badge, or hover the pill for presets and the fine slider.
 
 <p align="center">
   <img src="assets/speed-preview.png" alt="OneClick Speed Control Preview" width="100%" />
@@ -41,8 +41,12 @@
   <img src="assets/quality-preview.png" alt="OneClick Quality Control Preview" width="100%" />
 </p>
 
-### Toggle Any Button Anytime
-Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, or **Quality** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
+### 4. Invisible 3-Zone Video Gestures
+- **Single-click anywhere:** Click once on the Left, Middle, or Right third of the video screen to toggle Play / Pause cleanly.
+- **Double-click Left (`-5s`) / Middle (`Fullscreen`) / Right (`+5s`):** The video screen is invisibly split into three equal thirds — double-click the Left third to rewind `5s`, the Middle third for default Fullscreen, or the Right third to skip forward `5s` with a brief auto-fading indicator.
+
+### Toggle Any Feature Anytime
+Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, **Quality**, **3-Zone Video Gestures**, or **Video-Area Scroll Speed** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
 
 ---
 
@@ -73,9 +77,9 @@ Refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects new
 </details>
 
 <details>
-<summary><strong>Can I use only Transcript, Speed, or Quality?</strong></summary>
+<summary><strong>Can I use only Transcript, Speed, Quality, or Gestures?</strong></summary>
 
-Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, or Quality ON or OFF independently anytime.
+Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, Quality, 3-Zone Video Gestures, or Video-Area Scroll Speed ON or OFF independently anytime.
 
 </details>
 

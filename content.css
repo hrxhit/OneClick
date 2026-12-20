@@ -380,3 +380,169 @@
   color: rgba(255, 255, 255, 0.52);
   padding-bottom: 1px;
 }
+
+/* =========================================================
+   INVISIBLE 3-ZONE GESTURE & VIDEO SCROLL SPEED OSD
+   ========================================================= */
+#movie_player #my-yt-osd-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 58;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+  font-family: "YouTube Sans", Roboto, Arial, sans-serif;
+}
+
+#movie_player .my-yt-osd-seek {
+  position: absolute;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.92);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+#movie_player .my-yt-osd-seek-left {
+  left: 16.6667%;
+}
+
+#movie_player .my-yt-osd-seek-right {
+  left: 83.3333%;
+}
+
+#movie_player .my-yt-osd-seek.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#movie_player .my-yt-osd-seek-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+#movie_player.ytp-big-mode .my-yt-osd-seek {
+  padding: 11px 20px;
+  font-size: 16px;
+  gap: 7px;
+}
+
+#movie_player.ytp-big-mode .my-yt-osd-seek-icon {
+  width: 18px;
+  height: 18px;
+}
+
+#movie_player .my-yt-osd-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 15, 15, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  color: #fff;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.86);
+  transition: opacity 0.13s ease, transform 0.13s ease;
+}
+
+#movie_player .my-yt-osd-center.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#movie_player .my-yt-osd-icon-play,
+#movie_player .my-yt-osd-icon-pause {
+  display: none;
+  width: 24px;
+  height: 24px;
+}
+
+#movie_player .my-yt-osd-center[data-mode="play"] .my-yt-osd-icon-play,
+#movie_player .my-yt-osd-center[data-mode="pause"] .my-yt-osd-icon-pause {
+  display: block;
+}
+
+#movie_player.ytp-big-mode .my-yt-osd-center {
+  width: 64px;
+  height: 64px;
+}
+
+#movie_player.ytp-big-mode .my-yt-osd-icon-play,
+#movie_player.ytp-big-mode .my-yt-osd-icon-pause {
+  width: 28px;
+  height: 28px;
+}
+
+#movie_player .my-yt-osd-speed {
+  position: absolute;
+  left: 50%;
+  top: clamp(44px, 10%, 76px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.84);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0;
+  transform: translateX(-50%) translateY(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+#movie_player .my-yt-osd-speed.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#movie_player .my-yt-osd-speed.is-custom {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f0f0f;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+#movie_player .my-yt-osd-speed-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+#movie_player.ytp-big-mode .my-yt-osd-speed {
+  padding: 7px 15px;
+  font-size: 14px;
+}
+
+#movie_player.ytp-big-mode .my-yt-osd-speed-icon {
+  width: 16px;
+  height: 16px;
+}

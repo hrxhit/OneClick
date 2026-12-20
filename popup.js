@@ -5,6 +5,8 @@
     { key: "showTranscriptButton", id: "toggle-transcript" },
     { key: "showSpeedControl", id: "toggle-speed" },
     { key: "showQualityControl", id: "toggle-quality" },
+    { key: "enableVideoZoneGestures", id: "toggle-video-zones" },
+    { key: "enableVideoScrollSpeed", id: "toggle-video-scroll-speed" },
   ];
 
   const DEFAULTS = Object.fromEntries(TOGGLE_FIELDS.map(({ key }) => [key, true]));

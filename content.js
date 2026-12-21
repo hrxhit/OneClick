@@ -10,6 +10,7 @@
     showQualityControl: true,
     enableVideoZoneGestures: true,
     enableVideoScrollSpeed: true,
+    enableVideoScrollVolume: true,
   };
   let featureSettings = { ...SETTINGS_DEFAULTS };
   let settingsLoaded = false;
@@ -429,6 +430,10 @@
 
   function normalizeWheelDelta(e) {
     let dy = e.deltaY;
+    if (e.shiftKey && !dy && e.deltaX) {
+      // Chromium often maps Shift+Wheel to deltaX; keep fine-step scroll working cleanly.
+      dy = e.deltaX;
+    }
     if (e.deltaMode === 1) dy *= 16;
     else if (e.deltaMode === 2) dy *= 120;
     return dy;
@@ -1740,6 +1745,9 @@
   const VIDEO_SEEK_OSD_MS = 750;
   const VIDEO_CENTER_OSD_MS = 440;
   const VIDEO_SPEED_OSD_MS = 950;
+  const VOLUME_STEP = 5;
+  const VOLUME_FINE_STEP = 1;
+  const VOLUME_WHEEL_THRESHOLD = 40;
 
   const VIDEO_CLICK_EXCLUDE_SELECTOR = [
     `#${SPEED_BTN_ID}`,
@@ -1801,6 +1809,7 @@
   ].join(", ");
 
   const videoSpeedWheel = createWheelStepAccumulator(SPEED_WHEEL_THRESHOLD);
+  const videoVolumeWheel = createWheelStepAccumulator(VOLUME_WHEEL_THRESHOLD);
   let boundGesturePlayer = null;
   let pendingClickTimer = null;
   let pendingClickMeta = null;
@@ -1810,7 +1819,7 @@
   let seekOsdSide = "";
   let seekOsdAccumSec = 0;
   let centerOsdTimer = null;
-  let speedOsdTimer = null;
+  let topPillOsdTimer = null;
 
   function getEventElement(target) {
     if (target instanceof Element) return target;
@@ -1919,7 +1928,36 @@
     speedVal.textContent = "1x";
     speed.append(speedIcon, speedVal);
 
-    layer.append(leftSeek, rightSeek, center, speed);
+    const volume = document.createElement("div");
+    volume.className = "my-yt-osd-volume";
+    const volumeMuteIcon = createSvgIcon(
+      "0 0 24 24",
+      ["M11 5L6 9H2v6h4l5 4V5z", "M22 9l-6 6", "M16 9l6 6"],
+      { stroke: "currentColor", strokeWidth: 2.1 }
+    );
+    volumeMuteIcon.classList.add("my-yt-osd-volume-icon", "my-yt-osd-volume-icon-mute");
+    const volumeLowIcon = createSvgIcon(
+      "0 0 24 24",
+      ["M11 5L6 9H2v6h4l5 4V5z", "M15.54 8.46a5 5 0 0 1 0 7.07"],
+      { stroke: "currentColor", strokeWidth: 2.1 }
+    );
+    volumeLowIcon.classList.add("my-yt-osd-volume-icon", "my-yt-osd-volume-icon-low");
+    const volumeHighIcon = createSvgIcon(
+      "0 0 24 24",
+      [
+        "M11 5L6 9H2v6h4l5 4V5z",
+        "M15.54 8.46a5 5 0 0 1 0 7.07",
+        "M19.07 4.93a10 10 0 0 1 0 14.14",
+      ],
+      { stroke: "currentColor", strokeWidth: 2.1 }
+    );
+    volumeHighIcon.classList.add("my-yt-osd-volume-icon", "my-yt-osd-volume-icon-high");
+    const volumeVal = document.createElement("span");
+    volumeVal.className = "my-yt-osd-volume-value";
+    volumeVal.textContent = "100%";
+    volume.append(volumeMuteIcon, volumeLowIcon, volumeHighIcon, volumeVal);
+
+    layer.append(leftSeek, rightSeek, center, speed, volume);
     return layer;
   }
 
@@ -1941,8 +1979,8 @@
     seekOsdAccumSec = 0;
     clearTimeout(centerOsdTimer);
     centerOsdTimer = null;
-    clearTimeout(speedOsdTimer);
-    speedOsdTimer = null;
+    clearTimeout(topPillOsdTimer);
+    topPillOsdTimer = null;
 
     const layer = document.getElementById(OSD_LAYER_ID);
     if (!layer) return;
@@ -2000,6 +2038,22 @@
     }, VIDEO_CENTER_OSD_MS);
   }
 
+  function hideTopPillOsd(selector = ".my-yt-osd-speed, .my-yt-osd-volume") {
+    clearTimeout(topPillOsdTimer);
+    topPillOsdTimer = null;
+    const layer = document.getElementById(OSD_LAYER_ID);
+    layer?.querySelectorAll(selector).forEach((el) => el.classList.remove("is-visible"));
+  }
+
+  function showTopPillOsd(badge) {
+    hideTopPillOsd();
+    badge.classList.add("is-visible");
+    topPillOsdTimer = setTimeout(() => {
+      topPillOsdTimer = null;
+      badge.classList.remove("is-visible");
+    }, VIDEO_SPEED_OSD_MS);
+  }
+
   function showSpeedOsd(player, speed) {
     const layer = ensureOsdLayer(player);
     const badge = layer?.querySelector(".my-yt-osd-speed");
@@ -2008,13 +2062,20 @@
 
     valEl.textContent = formatSpeed(speed);
     badge.classList.toggle("is-custom", Math.abs(speed - SPEED_DEFAULT) > 0.005);
-    badge.classList.add("is-visible");
+    showTopPillOsd(badge);
+  }
 
-    clearTimeout(speedOsdTimer);
-    speedOsdTimer = setTimeout(() => {
-      speedOsdTimer = null;
-      badge.classList.remove("is-visible");
-    }, VIDEO_SPEED_OSD_MS);
+  function showVolumeOsd(player, volume, muted) {
+    const layer = ensureOsdLayer(player);
+    const badge = layer?.querySelector(".my-yt-osd-volume");
+    const valEl = badge?.querySelector(".my-yt-osd-volume-value");
+    if (!badge || !valEl) return;
+
+    const vol = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
+    const level = muted || vol <= 0 ? "mute" : vol < 50 ? "low" : "high";
+    badge.dataset.level = level;
+    valEl.textContent = `${vol}%`;
+    showTopPillOsd(badge);
   }
 
   function clearPendingSingleClick() {
@@ -2027,6 +2088,7 @@
     clearPendingSingleClick();
     pointerDownMeta = null;
     videoSpeedWheel.reset();
+    videoVolumeWheel.reset();
     clearOsdTimersAndHide();
   }
 
@@ -2179,21 +2241,56 @@
     e.stopImmediatePropagation();
   }
 
+  function stepPlayerVolume(dir, fine = false) {
+    const step = fine ? VOLUME_FINE_STEP : VOLUME_STEP;
+    window.dispatchEvent(
+      new CustomEvent("YT_PLAYER_VOLUME_STEP", { detail: { dir, step } })
+    );
+  }
+
+  window.addEventListener("YT_PLAYER_VOLUME_STATE", (ev) => {
+    if (!featureSettings.enableVideoScrollVolume || !isPlayerPage()) return;
+    let data;
+    try {
+      data = typeof ev.detail === "string" ? JSON.parse(ev.detail) : ev.detail;
+    } catch {
+      return;
+    }
+    if (!data || !Number.isFinite(Number(data.volume))) return;
+
+    const player =
+      boundGesturePlayer && boundGesturePlayer.isConnected
+        ? boundGesturePlayer
+        : getMoviePlayer();
+    if (!player || isPlayerGestureBlocked(player)) return;
+    showVolumeOsd(player, Number(data.volume), Boolean(data.muted));
+  });
+
   function onPlayerWheel(e) {
-    if (!featureSettings.enableVideoScrollSpeed || !isPlayerPage()) return;
+    if (!isPlayerPage() || e.ctrlKey || e.metaKey) return;
 
     const player = boundGesturePlayer;
     if (!player) return;
 
-    // Only hijack wheel for speed while playing; let page scroll run normally when paused/ended.
-    if (!isPlayerVideoPlaying(player)) {
+    const isVolumeMode = e.altKey;
+    if (isVolumeMode) {
+      if (!featureSettings.enableVideoScrollVolume) return;
       videoSpeedWheel.reset();
-      return;
+    } else {
+      videoVolumeWheel.reset();
+      if (!featureSettings.enableVideoScrollSpeed) return;
+      // Only hijack wheel for speed while playing; let page scroll run normally when paused/ended.
+      if (!isPlayerVideoPlaying(player)) {
+        videoSpeedWheel.reset();
+        return;
+      }
     }
 
     const dy = normalizeWheelDelta(e);
     if (!dy) return;
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5 && Math.abs(dy) < 12) return;
+    if (!e.shiftKey && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5 && Math.abs(dy) < 12) {
+      return;
+    }
 
     if (!isVideoSurfaceEvent(e, player, VIDEO_WHEEL_EXCLUDE_SELECTOR)) {
       return;
@@ -2202,6 +2299,14 @@
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
+
+    if (isVolumeMode) {
+      const dir = videoVolumeWheel.feed(e, dy);
+      if (dir !== 0) {
+        stepPlayerVolume(dir, e.shiftKey);
+      }
+      return;
+    }
 
     const dir = videoSpeedWheel.feed(e, dy);
     if (dir !== 0) {
@@ -2228,7 +2333,9 @@
 
   function ensureVideoGestures() {
     const anyGestureEnabled =
-      featureSettings.enableVideoZoneGestures || featureSettings.enableVideoScrollSpeed;
+      featureSettings.enableVideoZoneGestures ||
+      featureSettings.enableVideoScrollSpeed ||
+      featureSettings.enableVideoScrollVolume;
     if (!anyGestureEnabled || !isPlayerPage()) {
       removeVideoGestures();
       return;
@@ -2263,12 +2370,11 @@
     }
     if (!featureSettings.enableVideoScrollSpeed) {
       videoSpeedWheel.reset();
-      clearTimeout(speedOsdTimer);
-      speedOsdTimer = null;
-      document
-        .getElementById(OSD_LAYER_ID)
-        ?.querySelector(".my-yt-osd-speed.is-visible")
-        ?.classList.remove("is-visible");
+      hideTopPillOsd(".my-yt-osd-speed");
+    }
+    if (!featureSettings.enableVideoScrollVolume) {
+      videoVolumeWheel.reset();
+      hideTopPillOsd(".my-yt-osd-volume");
     }
 
     ensureOsdLayer(player);

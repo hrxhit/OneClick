@@ -708,6 +708,90 @@
     }
   });
 
+  window.addEventListener("YT_PLAYER_VOLUME_STEP", (ev) => {
+    const dir = Number(ev.detail?.dir);
+    const step = Number(ev.detail?.step);
+    if ((dir !== 1 && dir !== -1) || !Number.isFinite(step) || step <= 0) return;
+
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+
+    const video = getMainVideoElement(player);
+
+    let isMuted = false;
+    try {
+      if (typeof player.isMuted === "function") {
+        isMuted = Boolean(player.isMuted());
+      } else if (video) {
+        isMuted = Boolean(video.muted);
+      }
+    } catch {
+      isMuted = Boolean(video?.muted);
+    }
+
+    let currentVol = NaN;
+    try {
+      if (typeof player.getVolume === "function") {
+        currentVol = Number(player.getVolume());
+      }
+    } catch {}
+    if (!Number.isFinite(currentVol) && video && Number.isFinite(video.volume)) {
+      currentVol = Math.round(video.volume * 100);
+    }
+    if (!Number.isFinite(currentVol)) currentVol = 100;
+    currentVol = Math.max(0, Math.min(100, Math.round(currentVol)));
+
+    const effectiveVol = isMuted ? 0 : currentVol;
+    let nextVol;
+    if (step <= 1) {
+      nextVol = effectiveVol + dir;
+    } else {
+      const gridIndex = effectiveVol / step;
+      nextVol =
+        dir > 0
+          ? Math.floor(gridIndex + 1e-6 + 1) * step
+          : Math.ceil(gridIndex - 1e-6 - 1) * step;
+    }
+    nextVol = Math.max(0, Math.min(100, Math.round(nextVol)));
+
+    try {
+      if (nextVol <= 0) {
+        if (typeof player.setVolume === "function") player.setVolume(0);
+        if (typeof player.mute === "function") player.mute();
+      } else {
+        if (isMuted && typeof player.unMute === "function") {
+          player.unMute();
+        }
+        if (typeof player.setVolume === "function") {
+          player.setVolume(nextVol);
+        }
+      }
+    } catch {}
+
+    if (video) {
+      const shouldMute = nextVol <= 0;
+      if (video.muted !== shouldMute) {
+        video.muted = shouldMute;
+      }
+      // Only fall back to video.volume if player.setVolume is unavailable, so YouTube's audio normalization stays intact.
+      if (!shouldMute && typeof player.setVolume !== "function") {
+        const targetVol = nextVol / 100;
+        if (Math.abs(video.volume - targetVol) > 0.005) {
+          video.volume = targetVol;
+        }
+      }
+    }
+
+    window.dispatchEvent(
+      new CustomEvent("YT_PLAYER_VOLUME_STATE", {
+        detail: JSON.stringify({
+          volume: nextVol,
+          muted: nextVol <= 0,
+        }),
+      })
+    );
+  });
+
   // =========================================================
   // PLAYER QUALITY CONTROL BRIDGE (MAIN WORLD)
   // =========================================================

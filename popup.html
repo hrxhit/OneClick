@@ -10,7 +10,7 @@
   <main class="popup">
     <header class="header">
       <div class="title-group">
-        <span class="dot" aria-hidden="true"></span>
+        <img class="brand-icon" src="icons/icon48.png" alt="" width="20" height="20" />
         <h1>OneClick</h1>
       </div>
       <span class="version" id="ext-version">v2.4.0</span>
@@ -76,6 +76,19 @@
         </div>
         <span class="switch">
           <input id="toggle-video-scroll-speed" type="checkbox" role="switch" checked />
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <label class="row" for="toggle-video-scroll-volume">
+        <div class="row-copy">
+          <span class="row-title">🔊 Alt + Scroll Volume</span>
+          <span class="row-desc">Hold Alt &amp; scroll on video to adjust volume (0%–100%)</span>
+        </div>
+        <span class="switch">
+          <input id="toggle-video-scroll-volume" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>

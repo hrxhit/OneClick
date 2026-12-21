@@ -4,7 +4,7 @@
 
 # OneClick
 
-**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel anywhere on the video), 3) scroll video quality (`144p`–`4K/8K` + `Auto`), and 4) invisible 3-zone video click & double-click gestures.**
+**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel on playing video), 3) scroll video quality (`144p`–`4K/8K` + `Auto`), 4) `Alt + Scroll` volume control, and 5) invisible 3-zone video click & double-click gestures.**
 
 ![Version](https://img.shields.io/badge/version-2.4.0-2ba640?style=flat-square)
 ![Manifest](https://img.shields.io/badge/manifest-V3-065fd4?style=flat-square)
@@ -41,12 +41,13 @@
   <img src="assets/quality-preview.png" alt="OneClick Quality Control Preview" width="100%" />
 </p>
 
-### 4. Invisible 3-Zone Video Gestures
+### 4. Invisible 3-Zone Video Gestures & Volume Scroll
 - **Single-click anywhere:** Click once on the Left, Middle, or Right third of the video screen to toggle Play / Pause cleanly.
 - **Double-click Left (`-5s`) / Middle (`Fullscreen`) / Right (`+5s`):** The video screen is invisibly split into three equal thirds — double-click the Left third to rewind `5s`, the Middle third for default Fullscreen, or the Right third to skip forward `5s` with a brief auto-fading indicator.
+- **`Alt + Scroll` Volume (`0%` – `100%`):** Hold `Alt` and scroll up or down anywhere on the video player (even while paused) to step volume by `5%` (or `Alt + Shift + Scroll` for `1%` fine steps) with an on-screen volume badge.
 
 ### Toggle Any Feature Anytime
-Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, **Quality**, **3-Zone Video Gestures**, or **Video-Area Scroll Speed** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
+Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, **Quality**, **3-Zone Video Gestures**, **Video-Area Scroll Speed**, or **Alt + Scroll Volume** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
 
 ---
 
@@ -79,7 +80,7 @@ Refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects new
 <details>
 <summary><strong>Can I use only Transcript, Speed, Quality, or Gestures?</strong></summary>
 
-Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, Quality, 3-Zone Video Gestures, or Video-Area Scroll Speed ON or OFF independently anytime.
+Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, Quality, 3-Zone Video Gestures, Video-Area Scroll Speed, or Alt + Scroll Volume ON or OFF independently anytime.
 
 </details>
 

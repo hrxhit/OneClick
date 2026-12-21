@@ -32,12 +32,11 @@ body {
   gap: 8px;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #2ba640;
-  box-shadow: 0 0 8px rgba(43, 166, 64, 0.7);
+.brand-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: block;
   flex-shrink: 0;
 }
 

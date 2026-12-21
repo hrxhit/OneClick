@@ -7,6 +7,7 @@
     { key: "showQualityControl", id: "toggle-quality" },
     { key: "enableVideoZoneGestures", id: "toggle-video-zones" },
     { key: "enableVideoScrollSpeed", id: "toggle-video-scroll-speed" },
+    { key: "enableVideoScrollVolume", id: "toggle-video-scroll-volume" },
   ];
 
   const DEFAULTS = Object.fromEntries(TOGGLE_FIELDS.map(({ key }) => [key, true]));

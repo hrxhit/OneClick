@@ -27,7 +27,7 @@
 
 ### 2. Speed
 - **One-click `1.5x` toggle:** Click the **`1x` / `1.5x`** pill inside the player bar to switch between normal and `1.5x` without opening YouTube menus.
-- **Scroll anywhere on the video (`0.25x` – `4x`):** Scroll up or down over any portion of the video player (or directly on the speed pill) to step speed (`0.25x` steps, or hold `Shift` for `0.05x` fine steps) with a crisp auto-fading on-screen badge, or hover the pill for presets and the fine slider.
+- **Scroll on playing video (`0.25x` – `4x`):** Scroll up or down over any portion of the video player while it is playing (or directly on the speed pill anytime) to step speed (`0.25x` steps, or hold `Shift` for `0.05x` fine steps) with a crisp auto-fading on-screen badge, while paused scrolling passes through to page scroll. Also hover the speed pill for presets and the fine slider.
 
 <p align="center">
   <img src="assets/speed-preview.png" alt="OneClick Speed Control Preview" width="100%" />

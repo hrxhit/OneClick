@@ -402,6 +402,11 @@
     return player.querySelector("video.html5-main-video") || player.querySelector("video");
   }
 
+  function isPlayerVideoPlaying(player) {
+    const video = getPlayerVideo(player);
+    return Boolean(video && !video.paused && !video.ended);
+  }
+
   function findPlayerControlsMountTarget(player) {
     const rightControls = player?.querySelector(".ytp-right-controls");
     if (!rightControls) return null;
@@ -435,26 +440,35 @@
 
     return {
       reset() {
-        clearTimeout(resetTimer);
-        resetTimer = null;
+        if (resetTimer !== null) {
+          clearTimeout(resetTimer);
+          resetTimer = null;
+        }
         accum = 0;
       },
-      feed(e) {
-        const dy = normalizeWheelDelta(e);
+      feed(e, precomputedDy = normalizeWheelDelta(e)) {
+        const dy = precomputedDy;
         if (!dy) return 0;
 
         if (dy * accum < 0) accum = 0;
         accum += dy;
 
-        clearTimeout(resetTimer);
+        if (Math.abs(accum) >= threshold) {
+          if (resetTimer !== null) {
+            clearTimeout(resetTimer);
+            resetTimer = null;
+          }
+          const dir = accum < 0 ? 1 : -1;
+          accum = 0;
+          return dir;
+        }
+
+        if (resetTimer !== null) clearTimeout(resetTimer);
         resetTimer = setTimeout(() => {
+          resetTimer = null;
           accum = 0;
         }, resetMs);
-
-        if (Math.abs(accum) < threshold) return 0;
-        const dir = accum < 0 ? 1 : -1;
-        accum = 0;
-        return dir;
+        return 0;
       },
     };
   }
@@ -2018,8 +2032,7 @@
 
   function togglePlayerPlayPause(player) {
     if (!player || isPlayerGestureBlocked(player)) return;
-    const video = getPlayerVideo(player);
-    const willPlay = !video || video.paused || video.ended;
+    const willPlay = !isPlayerVideoPlaying(player);
     window.dispatchEvent(new CustomEvent("YT_PLAYER_TOGGLE_PLAY"));
     showCenterPlayPauseOsd(player, willPlay ? "play" : "pause");
   }
@@ -2170,7 +2183,11 @@
     if (!featureSettings.enableVideoScrollSpeed || !isPlayerPage()) return;
 
     const player = boundGesturePlayer;
-    if (!player || !isVideoSurfaceEvent(e, player, VIDEO_WHEEL_EXCLUDE_SELECTOR)) {
+    if (!player) return;
+
+    // Only hijack wheel for speed while playing; let page scroll run normally when paused/ended.
+    if (!isPlayerVideoPlaying(player)) {
+      videoSpeedWheel.reset();
       return;
     }
 
@@ -2178,11 +2195,15 @@
     if (!dy) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.5 && Math.abs(dy) < 12) return;
 
+    if (!isVideoSurfaceEvent(e, player, VIDEO_WHEEL_EXCLUDE_SELECTOR)) {
+      return;
+    }
+
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
 
-    const dir = videoSpeedWheel.feed(e);
+    const dir = videoSpeedWheel.feed(e, dy);
     if (dir !== 0) {
       const next = stepSpeedValue(getCurrentSpeed(), dir, e.shiftKey);
       applyPlaybackRate(next);

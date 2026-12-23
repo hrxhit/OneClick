@@ -136,15 +136,15 @@
   min-width: 46px;
   padding: 0 8px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.2px;
   white-space: nowrap;
   box-sizing: border-box;
-  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s ease, transform 0.12s ease;
 }
 
 #movie_player .my-yt-quality-pill {
@@ -211,7 +211,7 @@
 #movie_player .my-yt-inline-control:hover .my-yt-inline-panel,
 #movie_player .my-yt-inline-control.is-open .my-yt-inline-panel,
 #movie_player .my-yt-inline-control:has(:focus-visible) .my-yt-inline-panel {
-  width: 74px;
+  width: 88px;
   opacity: 1;
   pointer-events: auto;
   transition:
@@ -222,86 +222,170 @@
 #movie_player.ytp-big-mode .my-yt-inline-control:hover .my-yt-inline-panel,
 #movie_player.ytp-big-mode .my-yt-inline-control.is-open .my-yt-inline-panel,
 #movie_player.ytp-big-mode .my-yt-inline-control:has(:focus-visible) .my-yt-inline-panel {
-  width: 90px;
+  width: 104px;
 }
 
 #movie_player .my-yt-inline-panel-inner {
   display: flex;
   align-items: center;
-  width: 74px;
+  width: 88px;
   height: 100%;
-  padding: 0 8px 0 3px;
+  padding: 0 8px 0 4px;
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
 #movie_player.ytp-big-mode .my-yt-inline-panel-inner {
-  width: 90px;
-  padding: 0 10px 0 4px;
+  width: 104px;
+  padding: 0 10px 0 5px;
+}
+
+#movie_player .my-yt-slider-wrap {
+  position: relative;
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  --my-yt-thumb-r: 6px;
+  --my-yt-thumb-d: 12px;
+  --my-yt-slider-ratio: 0;
+}
+
+#movie_player.ytp-big-mode .my-yt-slider-wrap {
+  height: 32px;
+  --my-yt-thumb-r: 7px;
+  --my-yt-thumb-d: 14px;
 }
 
 #movie_player .my-yt-inline-slider {
   -webkit-appearance: none;
   appearance: none;
+  position: relative;
+  z-index: 4;
   width: 100%;
-  height: 28px;
+  height: 100%;
   margin: 0;
   padding: 0;
   border: none;
   background: transparent;
   box-sizing: border-box;
   outline: none;
+  opacity: 0;
   cursor: pointer;
 }
 
-#movie_player.ytp-big-mode .my-yt-inline-slider {
-  height: 32px;
-}
-
-#movie_player .my-yt-inline-slider::-webkit-slider-runnable-track {
-  width: 100%;
-  height: 3px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    rgba(255, 255, 255, 0.94) var(--my-yt-slider-pct, 0%),
-    rgba(255, 255, 255, 0.26) var(--my-yt-slider-pct, 0%)
-  );
-}
-
-#movie_player.ytp-big-mode .my-yt-inline-slider::-webkit-slider-runnable-track {
-  height: 4px;
+#movie_player .my-yt-inline-slider:not(:disabled):active {
+  cursor: grabbing;
 }
 
 #movie_player .my-yt-inline-slider:disabled {
-  opacity: 0.45;
   cursor: default;
 }
 
 #movie_player .my-yt-inline-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4.5px;
+  width: var(--my-yt-thumb-d);
+  height: var(--my-yt-thumb-d);
+  border: none;
+}
+
+#movie_player .my-yt-slider-visual {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+#movie_player .my-yt-inline-slider:disabled ~ .my-yt-slider-visual {
+  opacity: 0.45;
+}
+
+#movie_player .my-yt-slider-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  z-index: 1;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.96)
+      calc(var(--my-yt-thumb-r) + (100% - var(--my-yt-thumb-d)) * var(--my-yt-slider-ratio)),
+    rgba(255, 255, 255, 0.25)
+      calc(var(--my-yt-thumb-r) + (100% - var(--my-yt-thumb-d)) * var(--my-yt-slider-ratio))
+  );
+}
+
+#movie_player.ytp-big-mode .my-yt-slider-track {
+  height: 4px;
+}
+
+#movie_player #my-yt-quality-control .my-yt-slider-track {
+  left: var(--my-yt-thumb-r);
+  right: var(--my-yt-thumb-r);
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.9) calc(var(--my-yt-slider-ratio) * 100%),
+    rgba(255, 255, 255, 0.24) calc(var(--my-yt-slider-ratio) * 100%)
+  );
+}
+
+#movie_player.ytp-big-mode #my-yt-quality-control .my-yt-slider-track {
+  height: 3px;
+}
+
+#movie_player .my-yt-slider-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+#movie_player .my-yt-slider-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--my-yt-thumb-r) + (100% - var(--my-yt-thumb-d)) * var(--my-yt-dot-pos, 0));
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.56);
+  transform: translate(-50%, -50%);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+#movie_player.ytp-big-mode .my-yt-slider-dot {
+  width: 5px;
+  height: 5px;
+}
+
+#movie_player .my-yt-slider-dot.is-reached {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+#movie_player .my-yt-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--my-yt-thumb-r) + (100% - var(--my-yt-thumb-d)) * var(--my-yt-slider-ratio));
+  width: var(--my-yt-thumb-d);
+  height: var(--my-yt-thumb-d);
   border-radius: 50%;
   background: #fff;
-  border: none;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-  transition: transform 0.1s ease;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  transition: transform 0.1s ease, box-shadow 0.12s ease;
 }
 
-#movie_player.ytp-big-mode .my-yt-inline-slider::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+#movie_player .my-yt-inline-slider:not(:disabled):hover ~ .my-yt-slider-visual .my-yt-slider-thumb,
+#movie_player .my-yt-inline-slider:not(:disabled):active ~ .my-yt-slider-visual .my-yt-slider-thumb {
+  transform: translate(-50%, -50%) scale(1.15);
 }
 
-#movie_player .my-yt-inline-slider:not(:disabled):hover::-webkit-slider-thumb,
-#movie_player .my-yt-inline-slider:not(:disabled):active::-webkit-slider-thumb {
-  transform: scale(1.15);
+#movie_player .my-yt-inline-slider:focus-visible ~ .my-yt-slider-visual .my-yt-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.38), 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 /* =========================================================
@@ -325,19 +409,20 @@
   gap: 6px;
   padding: 9px 16px;
   border-radius: 999px;
-  background: rgba(15, 15, 15, 0.78);
+  background: rgba(15, 15, 15, 0.72);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
   color: #fff;
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.92);
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  will-change: opacity, transform;
+  transform: translate3d(-50%, -50%, 0) scale(0.92);
+  transition: opacity 0.14s cubic-bezier(0.4, 0, 0.2, 1), transform 0.14s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 #movie_player .my-yt-osd-seek-left {
@@ -350,7 +435,7 @@
 
 #movie_player .my-yt-osd-seek.is-visible {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate3d(-50%, -50%, 0) scale(1);
 }
 
 #movie_player .my-yt-osd-seek-icon {
@@ -429,25 +514,26 @@
   gap: 6px;
   padding: 6px 13px;
   border-radius: 999px;
-  background: rgba(20, 20, 20, 0.84);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  background: rgba(15, 15, 15, 0.72);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
   color: rgba(255, 255, 255, 0.94);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   opacity: 0;
-  transform: translateX(-50%) translateY(-4px);
-  transition: opacity 0.14s ease, transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+  will-change: opacity, transform;
+  transform: translate3d(-50%, -4px, 0);
+  transition: opacity 0.14s cubic-bezier(0.4, 0, 0.2, 1), transform 0.14s cubic-bezier(0.4, 0, 0.2, 1), background 0.14s ease, color 0.14s ease;
 }
 
 #movie_player .my-yt-osd-speed.is-visible,
 #movie_player .my-yt-osd-volume.is-visible {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translate3d(-50%, 0, 0);
 }
 
 #movie_player .my-yt-osd-speed.is-custom {
@@ -458,8 +544,8 @@
 
 #movie_player .my-yt-osd-speed-icon,
 #movie_player .my-yt-osd-volume-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
 
@@ -487,4 +573,194 @@
 #movie_player.ytp-big-mode .my-yt-osd-volume-icon {
   width: 16px;
   height: 16px;
+}
+
+/* =========================================================
+   TOP-RIGHT FLOATING VOLUME GLIDER (YOUTUBE-NATIVE STYLE)
+   ========================================================= */
+#movie_player #my-yt-volume-glider {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 62;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 11px 0 6px;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.68);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+  color: rgba(255, 255, 255, 0.94);
+  font-family: "YouTube Sans", Roboto, Arial, sans-serif;
+  box-sizing: border-box;
+  user-select: none;
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity, transform;
+  transform: translate3d(0, -4px, 0);
+  transition:
+    opacity 0.12s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.12s cubic-bezier(0.4, 0, 0.2, 1),
+    background 0.15s ease,
+    border-color 0.15s ease,
+    right 0.15s ease;
+}
+
+#movie_player #my-yt-volume-glider.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 0.08s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.08s cubic-bezier(0, 0, 0.2, 1),
+    background 0.15s ease,
+    border-color 0.15s ease,
+    right 0.15s ease;
+}
+
+#movie_player #my-yt-volume-glider.is-visible:hover,
+#movie_player #my-yt-volume-glider.is-visible.is-expanded {
+  background: rgba(15, 15, 15, 0.86);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+#movie_player #my-yt-volume-glider.is-hidden,
+#movie_player.ad-showing #my-yt-volume-glider,
+#movie_player.ytp-miniplayer #my-yt-volume-glider {
+  display: none;
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-panel {
+  display: inline-flex;
+  align-items: center;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  flex-shrink: 0;
+  transition:
+    width 0.18s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.12s ease;
+}
+
+#movie_player #my-yt-volume-glider.is-visible:hover .my-yt-volume-glider-panel,
+#movie_player #my-yt-volume-glider.is-visible.is-expanded .my-yt-volume-glider-panel,
+#movie_player #my-yt-volume-glider.is-visible:has(:focus-visible) .my-yt-volume-glider-panel {
+  width: 82px;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    width 0.18s cubic-bezier(0, 0, 0.2, 1),
+    opacity 0.14s ease;
+}
+
+#movie_player.ytp-big-mode #my-yt-volume-glider.is-visible:hover .my-yt-volume-glider-panel,
+#movie_player.ytp-big-mode #my-yt-volume-glider.is-visible.is-expanded .my-yt-volume-glider-panel,
+#movie_player.ytp-big-mode #my-yt-volume-glider.is-visible:has(:focus-visible) .my-yt-volume-glider-panel {
+  width: 98px;
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-panel-inner {
+  display: flex;
+  align-items: center;
+  width: 82px;
+  height: 100%;
+  padding: 0 6px 0 4px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+#movie_player.ytp-big-mode #my-yt-volume-glider .my-yt-volume-glider-panel-inner {
+  width: 98px;
+  padding: 0 8px 0 5px;
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-slider-wrap {
+  width: 100%;
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-mute {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-mute:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-mute:active {
+  transform: scale(0.92);
+}
+
+#movie_player #my-yt-volume-glider .my-yt-volume-glider-mute:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+}
+
+#movie_player .my-yt-volume-glider-icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+#movie_player #my-yt-volume-glider[data-level="mute"] .my-yt-volume-glider-icon-mute,
+#movie_player #my-yt-volume-glider[data-level="low"] .my-yt-volume-glider-icon-low,
+#movie_player #my-yt-volume-glider[data-level="high"] .my-yt-volume-glider-icon-high {
+  display: block;
+}
+
+#movie_player #my-yt-volume-glider[data-level="mute"] .my-yt-volume-glider-mute,
+#movie_player #my-yt-volume-glider[data-level="mute"] .my-yt-volume-glider-val {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+#movie_player .my-yt-volume-glider-val {
+  min-width: 31px;
+  margin-left: 2px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.94);
+  flex-shrink: 0;
+}
+
+#movie_player.ytp-big-mode #my-yt-volume-glider {
+  height: 40px;
+  padding: 0 13px 0 7px;
+}
+
+#movie_player.ytp-big-mode #my-yt-volume-glider .my-yt-volume-glider-mute {
+  width: 30px;
+  height: 30px;
+}
+
+#movie_player.ytp-big-mode .my-yt-volume-glider-icon {
+  width: 20px;
+  height: 20px;
+}
+
+#movie_player.ytp-big-mode .my-yt-volume-glider-val {
+  min-width: 35px;
+  margin-left: 3px;
+  font-size: 13px;
 }

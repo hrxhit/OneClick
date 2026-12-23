@@ -708,14 +708,13 @@
     }
   });
 
-  window.addEventListener("YT_PLAYER_VOLUME_STEP", (ev) => {
-    const dir = Number(ev.detail?.dir);
-    const step = Number(ev.detail?.step);
-    if ((dir !== 1 && dir !== -1) || !Number.isFinite(step) || step <= 0) return;
+  let boundVolumePlayer = null;
+  let boundVolumeVideo = null;
+  let lastNonZeroVolume = 100;
+  let lastEmittedVolumeSig = "";
+  let isApplyingVolume = false;
 
-    const player = document.getElementById("movie_player");
-    if (!player || isPlayerShowingAd(player)) return;
-
+  function readPlayerVolumeState(player) {
     const video = getMainVideoElement(player);
 
     let isMuted = false;
@@ -741,7 +740,188 @@
     if (!Number.isFinite(currentVol)) currentVol = 100;
     currentVol = Math.max(0, Math.min(100, Math.round(currentVol)));
 
-    const effectiveVol = isMuted ? 0 : currentVol;
+    if (!isMuted && currentVol > 0) {
+      lastNonZeroVolume = currentVol;
+    }
+
+    return {
+      volume: currentVol,
+      muted: isMuted || currentVol <= 0,
+    };
+  }
+
+  function applyPlayerVolume(player, nextVol) {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(nextVol) || 0)));
+    const video = getMainVideoElement(player);
+    const prev = readPlayerVolumeState(player);
+
+    isApplyingVolume = true;
+    try {
+      try {
+        if (clamped <= 0) {
+          if (typeof player.setVolume === "function") player.setVolume(0);
+          if (typeof player.mute === "function") player.mute();
+        } else {
+          lastNonZeroVolume = clamped;
+          if (prev.muted && typeof player.unMute === "function") {
+            player.unMute();
+          }
+          if (typeof player.setVolume === "function") {
+            player.setVolume(clamped);
+          }
+        }
+      } catch {}
+
+      if (video) {
+        const shouldMute = clamped <= 0;
+        if (video.muted !== shouldMute) {
+          video.muted = shouldMute;
+        }
+        // Only fall back to video.volume if player.setVolume is unavailable, so YouTube's audio normalization stays intact.
+        if (!shouldMute && typeof player.setVolume !== "function") {
+          const targetVol = clamped / 100;
+          if (Math.abs(video.volume - targetVol) > 0.005) {
+            video.volume = targetVol;
+          }
+        }
+      }
+    } finally {
+      isApplyingVolume = false;
+    }
+
+    return clamped;
+  }
+
+  function emitPlayerVolumeState(player, source = "sync", force = false) {
+    if (isApplyingVolume && source === "sync") return;
+    const targetPlayer = player || document.getElementById("movie_player");
+    if (!targetPlayer) return;
+    bindVolumePlayerEvents(targetPlayer);
+
+    const state = readPlayerVolumeState(targetPlayer);
+    const sig = `${state.volume}|${state.muted ? 1 : 0}`;
+    if (!force && source === "sync" && sig === lastEmittedVolumeSig) return;
+    lastEmittedVolumeSig = sig;
+
+    window.dispatchEvent(
+      new CustomEvent("YT_PLAYER_VOLUME_STATE", {
+        detail: JSON.stringify({
+          volume: state.volume,
+          muted: state.muted,
+          source,
+        }),
+      })
+    );
+  }
+
+  function bindVolumePlayerEvents(player) {
+    if (!player) return;
+    const onVolumeSync = () => emitPlayerVolumeState(player, "sync", false);
+
+    if (player !== boundVolumePlayer) {
+      boundVolumePlayer = player;
+      if (typeof player.addEventListener === "function") {
+        try {
+          player.addEventListener("onVolumeChange", onVolumeSync);
+        } catch {}
+      }
+    }
+
+    const video = getMainVideoElement(player);
+    if (video && video !== boundVolumeVideo) {
+      if (boundVolumeVideo) {
+        boundVolumeVideo.removeEventListener("volumechange", onVolumeSync);
+      }
+      boundVolumeVideo = video;
+      boundVolumeVideo.addEventListener("volumechange", onVolumeSync);
+    }
+  }
+
+  window.addEventListener("YT_PLAYER_VOLUME_GET", () => {
+    const player = document.getElementById("movie_player");
+    if (!player) return;
+    emitPlayerVolumeState(player, "get", true);
+  });
+
+  window.addEventListener("YT_PLAYER_VOLUME_SET", (ev) => {
+    const targetVol = Number(ev.detail?.volume);
+    if (!Number.isFinite(targetVol)) return;
+
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+    bindVolumePlayerEvents(player);
+
+    const clamped = applyPlayerVolume(player, targetVol);
+    lastEmittedVolumeSig = `${clamped}|${clamped <= 0 ? 1 : 0}`;
+    window.dispatchEvent(
+      new CustomEvent("YT_PLAYER_VOLUME_STATE", {
+        detail: JSON.stringify({
+          volume: clamped,
+          muted: clamped <= 0,
+          source: "glider",
+        }),
+      })
+    );
+  });
+
+  window.addEventListener("YT_PLAYER_VOLUME_MUTE_TOGGLE", () => {
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+    bindVolumePlayerEvents(player);
+
+    const state = readPlayerVolumeState(player);
+    const video = getMainVideoElement(player);
+    let nextMuted = false;
+    let nextVol = state.volume;
+
+    isApplyingVolume = true;
+    try {
+      if (state.muted || state.volume <= 0) {
+        if (state.volume <= 0) {
+          nextVol = applyPlayerVolume(player, lastNonZeroVolume > 0 ? lastNonZeroVolume : 100);
+        } else {
+          try {
+            if (typeof player.unMute === "function") player.unMute();
+          } catch {}
+          if (video && video.muted) video.muted = false;
+        }
+        nextMuted = false;
+      } else {
+        lastNonZeroVolume = state.volume;
+        try {
+          if (typeof player.mute === "function") player.mute();
+        } catch {}
+        if (video && !video.muted) video.muted = true;
+        nextMuted = true;
+      }
+    } finally {
+      isApplyingVolume = false;
+    }
+
+    lastEmittedVolumeSig = `${nextVol}|${nextMuted ? 1 : 0}`;
+    window.dispatchEvent(
+      new CustomEvent("YT_PLAYER_VOLUME_STATE", {
+        detail: JSON.stringify({
+          volume: nextVol,
+          muted: nextMuted,
+          source: "glider",
+        }),
+      })
+    );
+  });
+
+  window.addEventListener("YT_PLAYER_VOLUME_STEP", (ev) => {
+    const dir = Number(ev.detail?.dir);
+    const step = Number(ev.detail?.step);
+    const source = ev.detail?.source === "glider" ? "glider" : "scroll";
+    if ((dir !== 1 && dir !== -1) || !Number.isFinite(step) || step <= 0) return;
+
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+    bindVolumePlayerEvents(player);
+
+    const state = readPlayerVolumeState(player);
+    const effectiveVol = state.muted ? 0 : state.volume;
     let nextVol;
     if (step <= 1) {
       nextVol = effectiveVol + dir;
@@ -752,41 +932,15 @@
           ? Math.floor(gridIndex + 1e-6 + 1) * step
           : Math.ceil(gridIndex - 1e-6 - 1) * step;
     }
-    nextVol = Math.max(0, Math.min(100, Math.round(nextVol)));
+    nextVol = applyPlayerVolume(player, nextVol);
 
-    try {
-      if (nextVol <= 0) {
-        if (typeof player.setVolume === "function") player.setVolume(0);
-        if (typeof player.mute === "function") player.mute();
-      } else {
-        if (isMuted && typeof player.unMute === "function") {
-          player.unMute();
-        }
-        if (typeof player.setVolume === "function") {
-          player.setVolume(nextVol);
-        }
-      }
-    } catch {}
-
-    if (video) {
-      const shouldMute = nextVol <= 0;
-      if (video.muted !== shouldMute) {
-        video.muted = shouldMute;
-      }
-      // Only fall back to video.volume if player.setVolume is unavailable, so YouTube's audio normalization stays intact.
-      if (!shouldMute && typeof player.setVolume !== "function") {
-        const targetVol = nextVol / 100;
-        if (Math.abs(video.volume - targetVol) > 0.005) {
-          video.volume = targetVol;
-        }
-      }
-    }
-
+    lastEmittedVolumeSig = `${nextVol}|${nextVol <= 0 ? 1 : 0}`;
     window.dispatchEvent(
       new CustomEvent("YT_PLAYER_VOLUME_STATE", {
         detail: JSON.stringify({
           volume: nextVol,
           muted: nextVol <= 0,
+          source,
         }),
       })
     );

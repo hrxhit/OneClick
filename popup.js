@@ -5,6 +5,7 @@
     { key: "showTranscriptButton", id: "toggle-transcript" },
     { key: "showSpeedControl", id: "toggle-speed" },
     { key: "showQualityControl", id: "toggle-quality" },
+    { key: "showVolumeControl", id: "toggle-volume-glider" },
     { key: "enableVideoZoneGestures", id: "toggle-video-zones" },
     { key: "enableVideoScrollSpeed", id: "toggle-video-scroll-speed" },
     { key: "enableVideoScrollVolume", id: "toggle-video-scroll-volume" },

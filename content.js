@@ -8,6 +8,7 @@
     showTranscriptButton: true,
     showSpeedControl: true,
     showQualityControl: true,
+    showVolumeControl: true,
     enableVideoZoneGestures: true,
     enableVideoScrollSpeed: true,
     enableVideoScrollVolume: true,
@@ -366,11 +367,18 @@
       return;
     }
 
+    const existing = document.getElementById(BUTTON_ID);
+    if (existing && isBusy) return;
+    if (existing && existing.isConnected && existing.parentElement?.isConnected) {
+      const parent = existing.parentElement;
+      if (parent.offsetWidth > 0 && parent.offsetHeight > 0) {
+        return;
+      }
+    }
+
     const target = findVisibleTarget();
     if (!target) return;
 
-    const existing = document.getElementById(BUTTON_ID);
-    if (existing && isBusy) return;
     if (existing && existing.parentElement === target && isVisibleElement(existing)) {
       return;
     }
@@ -395,6 +403,8 @@
   const QUALITY_CONTROL_ID = "my-yt-quality-control";
   const QUALITY_BTN_ID = "my-yt-quality-btn";
   const QUALITY_SLIDER_ID = "my-yt-quality-slider";
+  const VOLUME_GLIDER_ID = "my-yt-volume-glider";
+  const VOLUME_SLIDER_ID = "my-yt-volume-slider";
 
   function getMoviePlayer() {
     return document.getElementById("movie_player");
@@ -408,6 +418,19 @@
   function isPlayerVideoPlaying(player) {
     const video = getPlayerVideo(player);
     return Boolean(video && !video.paused && !video.ended);
+  }
+
+  function isMountedInActivePlayerControls(controlEl) {
+    if (!controlEl || !controlEl.isConnected) return false;
+    const parent = controlEl.parentElement;
+    if (!parent || !parent.isConnected) return false;
+    if (
+      !parent.classList.contains("ytp-right-controls-left") &&
+      !parent.classList.contains("ytp-right-controls")
+    ) {
+      return false;
+    }
+    return parent.offsetWidth > 0 && parent.offsetHeight > 0;
   }
 
   function findPlayerControlsMountTarget(player) {
@@ -574,6 +597,136 @@
     };
   }
 
+  function renderSliderDots(dotsEl, positions) {
+    if (!dotsEl) return;
+    const key = positions.map((p) => p.toFixed(4)).join(",");
+    if (dotsEl.dataset.dotsKey === key) return;
+    dotsEl.dataset.dotsKey = key;
+    dotsEl.textContent = "";
+    const nodes = [];
+
+    for (const pos of positions) {
+      const dot = document.createElement("span");
+      dot.className = "my-yt-slider-dot";
+      dot.dataset.pos = pos.toFixed(4);
+      dot.style.setProperty("--my-yt-dot-pos", pos.toFixed(4));
+      dotsEl.appendChild(dot);
+      nodes.push(dot);
+    }
+    dotsEl._dotNodes = nodes;
+  }
+
+  function syncSliderVisual(slider, ratio, dotPositions = null) {
+    const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
+    const wrap = slider?.closest(".my-yt-slider-wrap");
+    if (!wrap) return;
+
+    wrap.style.setProperty("--my-yt-slider-ratio", clamped.toFixed(4));
+    const dotsEl = wrap.querySelector(".my-yt-slider-dots");
+    if (!dotsEl) return;
+
+    if (Array.isArray(dotPositions)) {
+      renderSliderDots(dotsEl, dotPositions);
+    }
+
+    const dotNodes = dotsEl._dotNodes;
+    if (!dotNodes || dotNodes.length === 0) return;
+
+    for (const dot of dotNodes) {
+      const pos = Number(dot.dataset.pos);
+      dot.classList.toggle("is-reached", pos <= clamped + 1e-4);
+    }
+  }
+
+  function createVolumeLevelIcons(baseClass) {
+    const muteIcon = createSvgIcon(
+      "0 0 24 24",
+      [
+        "M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z",
+      ],
+      { fill: "currentColor" }
+    );
+    muteIcon.classList.add(baseClass, `${baseClass}-mute`);
+
+    const lowIcon = createSvgIcon(
+      "0 0 24 24",
+      [
+        "M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z",
+      ],
+      { fill: "currentColor" }
+    );
+    lowIcon.classList.add(baseClass, `${baseClass}-low`);
+
+    const highIcon = createSvgIcon(
+      "0 0 24 24",
+      [
+        "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
+      ],
+      { fill: "currentColor" }
+    );
+    highIcon.classList.add(baseClass, `${baseClass}-high`);
+
+    return [muteIcon, lowIcon, highIcon];
+  }
+
+  function createRangeSliderWithVisual({
+    id,
+    className = "",
+    wrapClassName = "",
+    ariaLabel,
+    min,
+    max,
+    step,
+    value,
+    dotPositions = [],
+    onStartDrag,
+    onInput,
+    onChange,
+  }) {
+    const sliderWrap = document.createElement("div");
+    sliderWrap.className = wrapClassName
+      ? `my-yt-slider-wrap ${wrapClassName}`
+      : "my-yt-slider-wrap";
+
+    const slider = document.createElement("input");
+    slider.id = id;
+    slider.type = "range";
+    slider.className = className ? `my-yt-inline-slider ${className}` : "my-yt-inline-slider";
+    slider.min = String(min);
+    slider.max = String(max);
+    slider.step = String(step);
+    slider.value = String(value);
+    slider.setAttribute("aria-label", ariaLabel);
+
+    const visual = document.createElement("div");
+    visual.className = "my-yt-slider-visual";
+    visual.setAttribute("aria-hidden", "true");
+
+    const track = document.createElement("div");
+    track.className = "my-yt-slider-track";
+
+    const dotsEl = document.createElement("div");
+    dotsEl.className = "my-yt-slider-dots";
+    renderSliderDots(dotsEl, dotPositions);
+
+    const thumb = document.createElement("div");
+    thumb.className = "my-yt-slider-thumb";
+
+    visual.append(track, dotsEl, thumb);
+
+    const startDrag = () => onStartDrag?.();
+    slider.addEventListener("pointerdown", startDrag);
+    slider.addEventListener("mousedown", startDrag);
+    slider.addEventListener("input", () => onInput?.(slider));
+    slider.addEventListener("change", () => {
+      onChange?.(slider);
+      slider.blur();
+    });
+
+    sliderWrap.append(slider, visual);
+    return { sliderWrap, slider };
+  }
+
   function createInlineSliderControl({
     controlId,
     btnId,
@@ -586,6 +739,7 @@
     max,
     step,
     value,
+    dotPositions = [],
     controller,
     onPillClick,
     onStartDrag,
@@ -622,29 +776,24 @@
     const panelInner = document.createElement("div");
     panelInner.className = "my-yt-inline-panel-inner";
 
-    const slider = document.createElement("input");
-    slider.id = sliderId;
-    slider.type = "range";
-    slider.className = `my-yt-inline-slider ${sliderClass}`;
-    slider.min = String(min);
-    slider.max = String(max);
-    slider.step = String(step);
-    slider.value = String(value);
-    slider.setAttribute("aria-label", sliderAriaLabel);
-
-    const startDrag = () => {
-      onStartDrag();
-      controller.openNow();
-    };
-    slider.addEventListener("pointerdown", startDrag);
-    slider.addEventListener("mousedown", startDrag);
-    slider.addEventListener("input", () => onSliderInput(slider));
-    slider.addEventListener("change", () => {
-      onSliderChange?.(slider);
-      slider.blur();
+    const { sliderWrap } = createRangeSliderWithVisual({
+      id: sliderId,
+      className: sliderClass,
+      ariaLabel: sliderAriaLabel,
+      min,
+      max,
+      step,
+      value,
+      dotPositions,
+      onStartDrag: () => {
+        onStartDrag?.();
+        controller.openNow();
+      },
+      onInput: onSliderInput,
+      onChange: onSliderChange,
     });
 
-    panelInner.appendChild(slider);
+    panelInner.appendChild(sliderWrap);
     panel.appendChild(panelInner);
     control.append(btn, panel);
 
@@ -729,11 +878,8 @@
       if (Math.abs(Number(slider.value) - speed) > 0.001) {
         slider.value = String(speed);
       }
-      const pct = Math.max(
-        0,
-        Math.min(100, ((speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)) * 100)
-      );
-      slider.style.setProperty("--my-yt-slider-pct", `${pct.toFixed(2)}%`);
+      const ratio = (speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN);
+      syncSliderVisual(slider, ratio);
     }
   }
 
@@ -796,8 +942,12 @@
   }
 
   function onVideoMediaLoaded() {
-    if (featureSettings.showQualityControl && isPlayerPage()) {
+    if (!isPlayerPage()) return;
+    if (featureSettings.showQualityControl) {
       requestQualityState();
+    }
+    if (featureSettings.showVolumeControl) {
+      requestVolumeState();
     }
   }
 
@@ -821,7 +971,11 @@
     isDraggingSpeedSlider = false;
     lastRenderedSpeed = null;
     document.getElementById(SPEED_CONTROL_ID)?.remove();
-    if (boundVideo) {
+    if (
+      boundVideo &&
+      !featureSettings.showQualityControl &&
+      !featureSettings.showVolumeControl
+    ) {
       boundVideo.removeEventListener("ratechange", onVideoRateChange);
       boundVideo.removeEventListener("loadedmetadata", onVideoMediaLoaded);
       boundVideo = null;
@@ -839,13 +993,12 @@
 
     bindPlayerVideo(player);
 
-    const mountTarget = findPlayerControlsMountTarget(player);
-    if (!mountTarget) return;
-
     const existingControl = document.getElementById(SPEED_CONTROL_ID);
     let mounted = false;
 
-    if (!existingControl || existingControl.parentElement !== mountTarget) {
+    if (!isMountedInActivePlayerControls(existingControl)) {
+      const mountTarget = findPlayerControlsMountTarget(player);
+      if (!mountTarget) return;
       if (existingControl) existingControl.remove();
       speedControl.setHoverControl(false);
       isDraggingSpeedSlider = false;
@@ -853,7 +1006,11 @@
       mounted = true;
     }
 
-    if (player.classList.contains("ytp-autohide") && !speedControl.isBusy()) {
+    if (
+      existingControl?.classList.contains("is-open") &&
+      player.classList.contains("ytp-autohide") &&
+      !speedControl.isBusy()
+    ) {
       speedControl.close();
     }
 
@@ -1099,7 +1256,7 @@
       slider.step = "1";
       slider.value = "0";
       slider.disabled = true;
-      slider.style.setProperty("--my-yt-slider-pct", "0%");
+      syncSliderVisual(slider, 0, []);
       return;
     }
 
@@ -1109,7 +1266,7 @@
       slider.step = "1";
       slider.value = "1";
       slider.disabled = true;
-      slider.style.setProperty("--my-yt-slider-pct", "100%");
+      syncSliderVisual(slider, 1, []);
       return;
     }
 
@@ -1138,8 +1295,12 @@
     if (Number(slider.value) !== sliderVal) {
       slider.value = String(sliderVal);
     }
-    const pct = maxVal > 0 ? Math.round((sliderVal / maxVal) * 100) : 0;
-    slider.style.setProperty("--my-yt-slider-pct", `${pct}%`);
+    const ratio = maxVal > 0 ? sliderVal / maxVal : 0;
+    const dotPositions =
+      maxVal > 0
+        ? Array.from({ length: maxVal + 1 }, (_, i) => i / maxVal)
+        : [];
+    syncSliderVisual(slider, ratio, dotPositions);
   }
 
   function commitQualityPayload(payload) {
@@ -1351,31 +1512,32 @@
 
     bindPlayerVideo(player);
 
-    const mountTarget = findPlayerControlsMountTarget(player);
-    if (!mountTarget) return;
-
     const existingControl = document.getElementById(QUALITY_CONTROL_ID);
     const speedEl = document.getElementById(SPEED_CONTROL_ID);
-    const needsOrderFix =
-      existingControl &&
-      speedEl &&
-      speedEl.parentElement === mountTarget &&
-      speedEl.nextElementSibling !== existingControl;
-
     let mounted = false;
 
-    if (!existingControl || existingControl.parentElement !== mountTarget) {
+    if (!isMountedInActivePlayerControls(existingControl)) {
+      const mountTarget = findPlayerControlsMountTarget(player);
+      if (!mountTarget) return;
       if (existingControl) existingControl.remove();
       qualityControl.setHoverControl(false);
       isDraggingQualitySlider = false;
       lastRenderedQualitySelectionKey = "";
       mountQualityControl(mountTarget);
       mounted = true;
-    } else if (needsOrderFix) {
+    } else if (
+      speedEl &&
+      speedEl.parentElement === existingControl.parentElement &&
+      speedEl.nextElementSibling !== existingControl
+    ) {
       speedEl.after(existingControl);
     }
 
-    if (player.classList.contains("ytp-autohide") && !qualityControl.isBusy()) {
+    if (
+      existingControl?.classList.contains("is-open") &&
+      player.classList.contains("ytp-autohide") &&
+      !qualityControl.isBusy()
+    ) {
       qualityControl.close();
     }
 
@@ -1452,6 +1614,7 @@
   const VIDEO_CLICK_EXCLUDE_SELECTOR = [
     `#${SPEED_CONTROL_ID}`,
     `#${QUALITY_CONTROL_ID}`,
+    `#${VOLUME_GLIDER_ID}`,
     ".ytp-chrome-bottom",
     ".ytp-chrome-top",
     ".ytp-popup",
@@ -1482,17 +1645,26 @@
     "input",
     "select",
     "textarea",
+    "iframe",
+    "canvas",
+    "[contenteditable='true']",
     "[role='button']",
     "[role='slider']",
     "[role='menuitem']",
     "[role='listbox']",
     "[role='option']",
+    "[role='dialog']",
+    "[role='menu']",
+    "[role='toolbar']",
+    "[role='tooltip']",
   ].join(", ");
 
   const VIDEO_WHEEL_EXCLUDE_SELECTOR = [
     `#${SPEED_CONTROL_ID}`,
     `#${QUALITY_CONTROL_ID}`,
+    `#${VOLUME_GLIDER_ID}`,
     ".ytp-chrome-bottom",
+    ".ytp-chrome-top",
     ".ytp-popup",
     ".ytp-settings-menu",
     ".ytp-contextmenu",
@@ -1501,7 +1673,13 @@
     "input",
     "select",
     "textarea",
+    "iframe",
+    "canvas",
+    "[contenteditable='true']",
     "[role='listbox']",
+    "[role='dialog']",
+    "[role='menu']",
+    "[role='toolbar']",
   ].join(", ");
 
   const videoSpeedWheel = createWheelStepAccumulator(SPEED_WHEEL_THRESHOLD);
@@ -1556,10 +1734,28 @@
     return "right";
   }
 
+  function isYouTubeVideoCanvasTarget(targetEl, player) {
+    if (!targetEl) return false;
+    if (
+      targetEl === player ||
+      targetEl.tagName === "VIDEO" ||
+      targetEl.classList.contains("html5-video-container") ||
+      targetEl.classList.contains("ytp-iv-video-content")
+    ) {
+      return true;
+    }
+    return Boolean(
+      targetEl.closest(
+        ".ytp-bezel, .ytp-cued-thumbnail-overlay, .ytp-gradient-top, .ytp-gradient-bottom, .ytp-caption-window-container"
+      )
+    );
+  }
+
   function isVideoSurfaceEvent(e, player, excludeSelector) {
     if (isPlayerGestureBlocked(player)) return false;
     const targetEl = getEventElement(e.target);
     if (!targetEl || !player.contains(targetEl)) return false;
+    if (!isYouTubeVideoCanvasTarget(targetEl, player)) return false;
     if (targetEl.closest(excludeSelector)) return false;
     return getPlayerZone(player, e.clientX, e.clientY) !== null;
   }
@@ -1626,32 +1822,10 @@
 
     const volume = document.createElement("div");
     volume.className = "my-yt-osd-volume";
-    const volumeMuteIcon = createSvgIcon(
-      "0 0 24 24",
-      ["M11 5L6 9H2v6h4l5 4V5z", "M22 9l-6 6", "M16 9l6 6"],
-      { stroke: "currentColor", strokeWidth: 2.1 }
-    );
-    volumeMuteIcon.classList.add("my-yt-osd-volume-icon", "my-yt-osd-volume-icon-mute");
-    const volumeLowIcon = createSvgIcon(
-      "0 0 24 24",
-      ["M11 5L6 9H2v6h4l5 4V5z", "M15.54 8.46a5 5 0 0 1 0 7.07"],
-      { stroke: "currentColor", strokeWidth: 2.1 }
-    );
-    volumeLowIcon.classList.add("my-yt-osd-volume-icon", "my-yt-osd-volume-icon-low");
-    const volumeHighIcon = createSvgIcon(
-      "0 0 24 24",
-      [
-        "M11 5L6 9H2v6h4l5 4V5z",
-        "M15.54 8.46a5 5 0 0 1 0 7.07",
-        "M19.07 4.93a10 10 0 0 1 0 14.14",
-      ],
-      { stroke: "currentColor", strokeWidth: 2.1 }
-    );
-    volumeHighIcon.classList.add("my-yt-osd-volume-icon", "my-yt-osd-volume-icon-high");
     const volumeVal = document.createElement("span");
     volumeVal.className = "my-yt-osd-volume-value";
     volumeVal.textContent = "100%";
-    volume.append(volumeMuteIcon, volumeLowIcon, volumeHighIcon, volumeVal);
+    volume.append(...createVolumeLevelIcons("my-yt-osd-volume-icon"), volumeVal);
 
     layer.append(leftSeek, rightSeek, center, speed, volume);
     return layer;
@@ -1896,7 +2070,6 @@
 
     e.preventDefault();
     e.stopPropagation();
-    e.stopImmediatePropagation();
 
     const isSameDoubleClickPair =
       pendingClickTimer !== null &&
@@ -1934,18 +2107,458 @@
 
     e.preventDefault();
     e.stopPropagation();
-    e.stopImmediatePropagation();
   }
 
-  function stepPlayerVolume(dir, fine = false) {
+  function stepPlayerVolume(dir, fine = false, source = "scroll") {
     const step = fine ? VOLUME_FINE_STEP : VOLUME_STEP;
     window.dispatchEvent(
-      new CustomEvent("YT_PLAYER_VOLUME_STEP", { detail: { dir, step } })
+      new CustomEvent("YT_PLAYER_VOLUME_STEP", { detail: { dir, step, source } })
     );
   }
 
+  // =========================================================
+  // 12. TOP-RIGHT FLOATING VOLUME GLIDER
+  // =========================================================
+  const VOLUME_GLIDER_FAST_HIDE_MS = 950;
+  const VOLUME_GLIDER_INIT_SHOW_MS = 1400;
+  const gliderVolumeWheel = createWheelStepAccumulator(VOLUME_WHEEL_THRESHOLD);
+
+  let volumeState = { volume: 100, muted: false };
+  let isDraggingVolumeSlider = false;
+  let hoverVolumeGlider = false;
+  let volumeGliderVisible = false;
+  let volumeGliderExpanded = false;
+  let volumeGliderHideTimer = null;
+  let volumeGliderExpandTimer = null;
+  let lastVolumeRequestMs = 0;
+  let lastVolumePlayerClassSig = -1;
+  let lastMoveWakeMs = 0;
+  let cachedPlayerRect = null;
+  let cachedPlayerRectMs = 0;
+  let boundVolumePlayer = null;
+  let volumeAttrObserver = null;
+
+  function requestVolumeState(force = false) {
+    const now = Date.now();
+    if (!force && now - lastVolumeRequestMs < 200) return;
+    lastVolumeRequestMs = now;
+    window.dispatchEvent(new CustomEvent("YT_PLAYER_VOLUME_GET"));
+  }
+
+  function syncVolumeGliderClasses() {
+    const glider = document.getElementById(VOLUME_GLIDER_ID);
+    if (!glider) return;
+    const isBlocked = glider.classList.contains("is-hidden");
+    const isActive =
+      !isBlocked && (volumeGliderVisible || hoverVolumeGlider || isDraggingVolumeSlider);
+    const isExpanded =
+      !isBlocked && (volumeGliderExpanded || isDraggingVolumeSlider);
+    if (glider.classList.contains("is-visible") !== isActive) {
+      glider.classList.toggle("is-visible", isActive);
+    }
+    if (glider.classList.contains("is-expanded") !== isExpanded) {
+      glider.classList.toggle("is-expanded", isExpanded);
+    }
+  }
+
+  function hideVolumeGliderNow() {
+    clearTimeout(volumeGliderHideTimer);
+    volumeGliderHideTimer = null;
+    clearTimeout(volumeGliderExpandTimer);
+    volumeGliderExpandTimer = null;
+    lastMoveWakeMs = 0;
+    volumeGliderVisible = false;
+    volumeGliderExpanded = false;
+    syncVolumeGliderClasses();
+  }
+
+  function scheduleVolumeGliderFastHide(delayMs = VOLUME_GLIDER_FAST_HIDE_MS) {
+    clearTimeout(volumeGliderHideTimer);
+    volumeGliderHideTimer = setTimeout(() => {
+      volumeGliderHideTimer = null;
+      if (hoverVolumeGlider || isDraggingVolumeSlider) return;
+      volumeGliderVisible = false;
+      volumeGliderExpanded = false;
+      syncVolumeGliderClasses();
+    }, delayMs);
+  }
+
+  function showVolumeGliderTemporarily(
+    delayMs = VOLUME_GLIDER_FAST_HIDE_MS,
+    expand = false
+  ) {
+    const glider = document.getElementById(VOLUME_GLIDER_ID);
+    if (!glider || glider.classList.contains("is-hidden")) return;
+
+    const wasVisible = volumeGliderVisible;
+    const wasExpanded = volumeGliderExpanded;
+    volumeGliderVisible = true;
+    if (expand) {
+      volumeGliderExpanded = true;
+      clearTimeout(volumeGliderExpandTimer);
+      volumeGliderExpandTimer = setTimeout(() => {
+        volumeGliderExpandTimer = null;
+        volumeGliderExpanded = false;
+        syncVolumeGliderClasses();
+      }, delayMs);
+    }
+
+    if (!wasVisible || (expand && !wasExpanded)) {
+      syncVolumeGliderClasses();
+    }
+
+    if (!hoverVolumeGlider && !isDraggingVolumeSlider) {
+      scheduleVolumeGliderFastHide(delayMs);
+    } else {
+      clearTimeout(volumeGliderHideTimer);
+      volumeGliderHideTimer = null;
+    }
+  }
+
+  function updateVolumeGliderUI(
+    volume = volumeState.volume,
+    muted = volumeState.muted
+  ) {
+    const rawVol = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
+    const isMuted = Boolean(muted) || rawVol <= 0;
+    const displayVol = isMuted ? 0 : rawVol;
+    const level = isMuted ? "mute" : displayVol < 50 ? "low" : "high";
+
+    const glider = document.getElementById(VOLUME_GLIDER_ID);
+    if (!glider) return;
+
+    glider.dataset.level = level;
+    glider.setAttribute(
+      "aria-label",
+      `Volume ${displayVol}%${isMuted ? " (muted)" : ""}`
+    );
+
+    const muteBtn = glider.querySelector(".my-yt-volume-glider-mute");
+    if (muteBtn) {
+      muteBtn.setAttribute("aria-label", isMuted ? "Unmute" : "Mute");
+    }
+
+    const valEl = glider.querySelector(".my-yt-volume-glider-val");
+    if (valEl) {
+      valEl.textContent = `${displayVol}%`;
+    }
+
+    const slider = document.getElementById(VOLUME_SLIDER_ID);
+    if (slider) {
+      if (Number(slider.value) !== displayVol) {
+        slider.value = String(displayVol);
+      }
+      syncSliderVisual(slider, displayVol / 100);
+    }
+  }
+
+  function positionVolumeGlider(player, glider) {
+    if (!player || !glider) return;
+    const playerRect = player.getBoundingClientRect();
+    cachedPlayerRect = playerRect;
+    cachedPlayerRectMs = performance.now();
+    if (playerRect.width <= 0 || playerRect.height <= 0) return;
+
+    const isTooSmall = playerRect.width < 320 || playerRect.height < 180;
+    const blocked = isPlayerGestureBlocked(player) || isTooSmall;
+    glider.classList.toggle("is-hidden", blocked);
+    if (blocked) {
+      hoverVolumeGlider = false;
+      isDraggingVolumeSlider = false;
+      hideVolumeGliderNow();
+      return;
+    }
+
+    const isBig = player.classList.contains("ytp-big-mode");
+    const baseTop = isBig ? 18 : 12;
+    const baseRight = isBig ? 20 : 14;
+    let rightOffset = baseRight;
+
+    const topCandidates = player.querySelectorAll(
+      ".ytp-chrome-top-buttons > *, .ytp-cards-teaser"
+    );
+    let minLeft = Infinity;
+    const maxTopBand = isBig ? 74 : 60;
+
+    for (const el of topCandidates) {
+      if (!isVisibleElement(el)) continue;
+      if (el.classList.contains("ytp-cards-teaser")) {
+        if (parseFloat(getComputedStyle(el).opacity || "1") <= 0.05) continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (r.top - playerRect.top < maxTopBand && playerRect.right - r.right < 240) {
+        minLeft = Math.min(minLeft, r.left);
+      }
+    }
+
+    if (Number.isFinite(minLeft)) {
+      const occupiedRight = Math.max(0, playerRect.right - minLeft);
+      rightOffset = Math.max(baseRight, Math.round(occupiedRight + (isBig ? 10 : 8)));
+    }
+
+    const nextTop = `${baseTop}px`;
+    const nextRight = `${rightOffset}px`;
+    if (glider.style.top !== nextTop) glider.style.top = nextTop;
+    if (glider.style.right !== nextRight) glider.style.right = nextRight;
+  }
+
+  function createVolumeGlider() {
+    const glider = document.createElement("div");
+    glider.id = VOLUME_GLIDER_ID;
+    glider.className = "my-yt-volume-glider";
+    glider.setAttribute("role", "group");
+    glider.setAttribute("aria-label", "Volume control");
+
+    stopPropagationFor(glider, ["click", "mousedown", "pointerdown", "dblclick"]);
+
+    const panel = document.createElement("div");
+    panel.className = "my-yt-volume-glider-panel";
+
+    const panelInner = document.createElement("div");
+    panelInner.className = "my-yt-volume-glider-panel-inner";
+
+    const initialVol = volumeState.muted ? 0 : volumeState.volume;
+    const { sliderWrap } = createRangeSliderWithVisual({
+      id: VOLUME_SLIDER_ID,
+      className: "my-yt-volume-glider-slider",
+      wrapClassName: "my-yt-volume-glider-slider-wrap",
+      ariaLabel: "Volume",
+      min: 0,
+      max: 100,
+      step: 1,
+      value: initialVol,
+      dotPositions: [],
+      onStartDrag: () => {
+        isDraggingVolumeSlider = true;
+        volumeGliderVisible = true;
+        clearTimeout(volumeGliderHideTimer);
+        volumeGliderHideTimer = null;
+        clearTimeout(volumeGliderExpandTimer);
+        volumeGliderExpandTimer = null;
+        syncVolumeGliderClasses();
+      },
+      onInput: (slider) => {
+        const nextVol = Math.max(0, Math.min(100, Math.round(Number(slider.value) || 0)));
+        volumeState = { volume: nextVol, muted: nextVol <= 0 };
+        updateVolumeGliderUI(nextVol, nextVol <= 0);
+        window.dispatchEvent(
+          new CustomEvent("YT_PLAYER_VOLUME_SET", { detail: { volume: nextVol } })
+        );
+      },
+    });
+
+    panelInner.appendChild(sliderWrap);
+    panel.appendChild(panelInner);
+
+    const muteBtn = document.createElement("button");
+    muteBtn.type = "button";
+    muteBtn.className = "my-yt-volume-glider-mute";
+    muteBtn.setAttribute("aria-label", "Mute");
+    muteBtn.append(...createVolumeLevelIcons("my-yt-volume-glider-icon"));
+    muteBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.dispatchEvent(new CustomEvent("YT_PLAYER_VOLUME_MUTE_TOGGLE"));
+      if (e.detail > 0) muteBtn.blur();
+    });
+
+    const valEl = document.createElement("span");
+    valEl.className = "my-yt-volume-glider-val";
+    valEl.textContent = `${initialVol}%`;
+
+    glider.append(panel, muteBtn, valEl);
+
+    glider.addEventListener("mouseenter", () => {
+      hoverVolumeGlider = true;
+      volumeGliderVisible = true;
+      clearTimeout(volumeGliderHideTimer);
+      volumeGliderHideTimer = null;
+      syncVolumeGliderClasses();
+      requestVolumeState();
+    });
+    glider.addEventListener("mouseleave", () => {
+      hoverVolumeGlider = false;
+      syncVolumeGliderClasses();
+      if (!isDraggingVolumeSlider) {
+        scheduleVolumeGliderFastHide(VOLUME_GLIDER_FAST_HIDE_MS);
+      }
+    });
+    glider.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = gliderVolumeWheel.feed(e);
+        if (dir !== 0) {
+          stepPlayerVolume(dir, e.shiftKey, "glider");
+        }
+        showVolumeGliderTemporarily(VOLUME_GLIDER_FAST_HIDE_MS, true);
+      },
+      { passive: false }
+    );
+
+    return glider;
+  }
+
+  function getCachedPlayerRect(player) {
+    const now = performance.now();
+    if (!cachedPlayerRect || now - cachedPlayerRectMs > 300) {
+      cachedPlayerRect = player.getBoundingClientRect();
+      cachedPlayerRectMs = now;
+    }
+    return cachedPlayerRect;
+  }
+
+  function isPointInPlayerRect(player, clientX, clientY) {
+    if (!player || !Number.isFinite(clientX) || !Number.isFinite(clientY)) return false;
+    const rect = getCachedPlayerRect(player);
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    );
+  }
+
+  function getVolumePlayerClassSig(player) {
+    return (
+      (player.classList.contains("ytp-big-mode") ? 1 : 0) |
+      (player.classList.contains("ad-showing") ? 2 : 0) |
+      (player.classList.contains("ytp-miniplayer") ? 4 : 0)
+    );
+  }
+
+  function onVolumeDocPointerMove(e) {
+    if (!e.isTrusted) return;
+    if (!featureSettings.showVolumeControl || !isPlayerPage()) return;
+    const player = boundVolumePlayer?.isConnected ? boundVolumePlayer : getMoviePlayer();
+    if (!player) return;
+
+    const targetEl = getEventElement(e.target);
+    const insidePlayer =
+      (targetEl && player.contains(targetEl)) ||
+      isPointInPlayerRect(player, e.clientX, e.clientY);
+
+    if (insidePlayer) {
+      const now = performance.now();
+      if (volumeGliderVisible && now - lastMoveWakeMs < 110) return;
+      lastMoveWakeMs = now;
+      showVolumeGliderTemporarily(VOLUME_GLIDER_FAST_HIDE_MS, false);
+    } else if (!isDraggingVolumeSlider && !hoverVolumeGlider && volumeGliderVisible) {
+      hideVolumeGliderNow();
+    }
+  }
+
+  function onVolumePlayerPointerLeave(e) {
+    if (isDraggingVolumeSlider) return;
+    const player = boundVolumePlayer;
+    if (player && isPointInPlayerRect(player, e.clientX, e.clientY)) {
+      return;
+    }
+    hoverVolumeGlider = false;
+    hideVolumeGliderNow();
+  }
+
+  function unbindVolumePlayerListeners() {
+    if (volumeAttrObserver) {
+      volumeAttrObserver.disconnect();
+      volumeAttrObserver = null;
+    }
+    if (boundVolumePlayer) {
+      document.removeEventListener("pointermove", onVolumeDocPointerMove, true);
+      document.removeEventListener("mousemove", onVolumeDocPointerMove, true);
+      boundVolumePlayer.removeEventListener("mouseleave", onVolumePlayerPointerLeave);
+      boundVolumePlayer = null;
+    }
+    cachedPlayerRect = null;
+    lastVolumePlayerClassSig = -1;
+  }
+
+  function bindVolumePlayerListeners(player) {
+    if (!player || player === boundVolumePlayer) return;
+    unbindVolumePlayerListeners();
+    boundVolumePlayer = player;
+    lastVolumePlayerClassSig = getVolumePlayerClassSig(player);
+    document.addEventListener("pointermove", onVolumeDocPointerMove, {
+      passive: true,
+      capture: true,
+    });
+    document.addEventListener("mousemove", onVolumeDocPointerMove, {
+      passive: true,
+      capture: true,
+    });
+    player.addEventListener("mouseleave", onVolumePlayerPointerLeave);
+
+    volumeAttrObserver = new MutationObserver(() => {
+      if (!player.isConnected) return;
+      const nextSig = getVolumePlayerClassSig(player);
+      if (nextSig === lastVolumePlayerClassSig) return;
+      lastVolumePlayerClassSig = nextSig;
+      const glider = document.getElementById(VOLUME_GLIDER_ID);
+      if (glider) {
+        positionVolumeGlider(player, glider);
+      }
+    });
+    volumeAttrObserver.observe(player, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+  }
+
+  function removeVolumeGlider() {
+    hoverVolumeGlider = false;
+    isDraggingVolumeSlider = false;
+    gliderVolumeWheel.reset();
+    unbindVolumePlayerListeners();
+    hideVolumeGliderNow();
+    document.getElementById(VOLUME_GLIDER_ID)?.remove();
+  }
+
+  function ensureVolumeGlider() {
+    if (!featureSettings.showVolumeControl || !isPlayerPage()) {
+      removeVolumeGlider();
+      return;
+    }
+
+    const player = getMoviePlayer();
+    if (!player) return;
+
+    bindPlayerVideo(player);
+    bindVolumePlayerListeners(player);
+
+    let glider = document.getElementById(VOLUME_GLIDER_ID);
+    let mounted = false;
+
+    if (!glider || glider.parentElement !== player) {
+      glider?.remove();
+      hoverVolumeGlider = false;
+      isDraggingVolumeSlider = false;
+      volumeGliderVisible = false;
+      volumeGliderExpanded = false;
+      clearTimeout(volumeGliderHideTimer);
+      volumeGliderHideTimer = null;
+      clearTimeout(volumeGliderExpandTimer);
+      volumeGliderExpandTimer = null;
+      glider = createVolumeGlider();
+      player.appendChild(glider);
+      mounted = true;
+    }
+
+    if (mounted) {
+      positionVolumeGlider(player, glider);
+      updateVolumeGliderUI();
+      requestVolumeState(true);
+      showVolumeGliderTemporarily(VOLUME_GLIDER_INIT_SHOW_MS, false);
+    } else {
+      syncVolumeGliderClasses();
+    }
+  }
+
   window.addEventListener("YT_PLAYER_VOLUME_STATE", (ev) => {
-    if (!featureSettings.enableVideoScrollVolume || !isPlayerPage()) return;
+    if (!isPlayerPage()) return;
     let data;
     try {
       data = typeof ev.detail === "string" ? JSON.parse(ev.detail) : ev.detail;
@@ -1954,12 +2567,23 @@
     }
     if (!data || !Number.isFinite(Number(data.volume))) return;
 
+    volumeState = {
+      volume: Math.max(0, Math.min(100, Math.round(Number(data.volume)))),
+      muted: Boolean(data.muted),
+    };
+
+    if (featureSettings.showVolumeControl) {
+      updateVolumeGliderUI(volumeState.volume, volumeState.muted);
+    }
+
+    if (!featureSettings.enableVideoScrollVolume || data.source !== "scroll") return;
+
     const player =
       boundGesturePlayer && boundGesturePlayer.isConnected
         ? boundGesturePlayer
         : getMoviePlayer();
     if (!player || isPlayerGestureBlocked(player)) return;
-    showVolumeOsd(player, Number(data.volume), Boolean(data.muted));
+    showVolumeOsd(player, volumeState.volume, volumeState.muted);
   });
 
   function onPlayerWheel(e) {
@@ -1994,7 +2618,6 @@
 
     e.preventDefault();
     e.stopPropagation();
-    e.stopImmediatePropagation();
 
     if (isVolumeMode) {
       const dir = videoVolumeWheel.feed(e, dy);
@@ -2090,10 +2713,30 @@
         qualityControl.scheduleClose(250);
       }
     }
+    if (isDraggingVolumeSlider) {
+      isDraggingVolumeSlider = false;
+      syncVolumeGliderClasses();
+      if (!hoverVolumeGlider) {
+        scheduleVolumeGliderFastHide(VOLUME_GLIDER_FAST_HIDE_MS);
+      }
+    }
+  }
+
+  function syncVolumeGliderLayout() {
+    cachedPlayerRect = null;
+    if (!featureSettings.showVolumeControl || !isPlayerPage()) return;
+    const player = getMoviePlayer();
+    const glider = document.getElementById(VOLUME_GLIDER_ID);
+    if (player && glider) {
+      positionVolumeGlider(player, glider);
+    }
   }
 
   window.addEventListener("pointerup", endSliderDrags);
   window.addEventListener("mouseup", endSliderDrags);
+  window.addEventListener("resize", syncVolumeGliderLayout);
+  document.addEventListener("fullscreenchange", syncVolumeGliderLayout);
+  document.addEventListener("webkitfullscreenchange", syncVolumeGliderLayout);
   window.addEventListener("blur", () => {
     endSliderDrags();
     clearPendingSingleClick();
@@ -2121,6 +2764,7 @@
     injectButton();
     ensureSpeedControl();
     ensureQualityControl();
+    ensureVolumeGlider();
     ensureVideoGestures();
   }
 
@@ -2170,12 +2814,30 @@
     });
   }
 
-  const observer = new MutationObserver(() => {
-    if (isPlayerPage()) scheduleInject();
+  function isNoisyMutationTarget(node) {
+    const el = node instanceof Element ? node : node?.parentElement;
+    if (!el) return true;
+    return Boolean(
+      el.closest(
+        `#${OSD_LAYER_ID}, #${VOLUME_GLIDER_ID}, #${SPEED_CONTROL_ID}, #${QUALITY_CONTROL_ID}, #${BUTTON_ID}, .ytp-caption-window-container, .ytp-tooltip, yt-live-chat-app`
+      )
+    );
+  }
+
+  const observer = new MutationObserver((mutations) => {
+    if (!isPlayerPage()) return;
+    let relevant = false;
+    for (const m of mutations) {
+      if (!isNoisyMutationTarget(m.target)) {
+        relevant = true;
+        break;
+      }
+    }
+    if (relevant) scheduleInject();
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 
-  setInterval(runInjections, 1000);
+  setInterval(runInjections, 2500);
   initSettings();
 
   document.addEventListener("yt-navigate-start", () => {
@@ -2183,21 +2845,25 @@
     clearPendingQualityCommit();
     qualityPillWheel.reset();
     resetVideoGestureState();
+    hideVolumeGliderNow();
   });
   document.addEventListener("yt-navigate-finish", () => {
     setTimeout(() => {
       runInjections();
       if (featureSettings.showQualityControl && isPlayerPage()) requestQualityState(true);
+      if (featureSettings.showVolumeControl && isPlayerPage()) requestVolumeState(true);
     }, 150);
     setTimeout(() => {
       runInjections();
       if (featureSettings.showQualityControl && isPlayerPage()) requestQualityState(true);
+      if (featureSettings.showVolumeControl && isPlayerPage()) requestVolumeState(true);
     }, 600);
   });
   document.addEventListener("yt-page-data-updated", () => {
     setTimeout(() => {
       runInjections();
       if (featureSettings.showQualityControl && isPlayerPage()) requestQualityState(true);
+      if (featureSettings.showVolumeControl && isPlayerPage()) requestVolumeState(true);
     }, 150);
   });
 })();

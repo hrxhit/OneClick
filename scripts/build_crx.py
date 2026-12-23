@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Package OneClick into a signed CRX3 archive and a clean Chrome Web Store ZIP."""
+"""Package OneClick into a signed CRX3 archive and update updates.xml."""
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import zipfile
 
+REPO = "hrxhit/OneClick"
 RUNTIME_FILES = [
     "manifest.json",
     "content.js",
@@ -45,7 +47,7 @@ def extension_id_from_pubkey(pub_der: bytes) -> str:
     return "".join(chr(ord("a") + int(ch, 16)) for ch in digest)
 
 
-def build_zip(repo_root: pathlib.Path, zip_path: pathlib.Path) -> str:
+def build_zip_bytes(repo_root: pathlib.Path, strip_update_url: bool = False) -> tuple[bytes, str]:
     manifest = json.loads((repo_root / "manifest.json").read_text(encoding="utf-8"))
     version = manifest["version"]
 
@@ -60,16 +62,21 @@ def build_zip(repo_root: pathlib.Path, zip_path: pathlib.Path) -> str:
     if icons_dir.is_dir():
         files.extend(sorted(p for p in icons_dir.rglob("*") if p.is_file()))
 
-    zip_path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for p in files:
             arcname = p.relative_to(repo_root).as_posix()
+            raw = p.read_bytes()
+            if strip_update_url and arcname == "manifest.json":
+                cleaned = dict(manifest)
+                cleaned.pop("update_url", None)
+                raw = (json.dumps(cleaned, indent=2) + "\n").encode("utf-8")
             zi = zipfile.ZipInfo(arcname, date_time=(2026, 1, 1, 0, 0, 0))
             zi.compress_type = zipfile.ZIP_DEFLATED
             zi.external_attr = (0o644 & 0xFFFF) << 16
-            zf.writestr(zi, p.read_bytes())
+            zf.writestr(zi, raw)
 
-    return version
+    return buf.getvalue(), version
 
 
 def sign_crx3(zip_bytes: bytes, pem_path: pathlib.Path) -> tuple[bytes, str]:
@@ -102,31 +109,55 @@ def sign_crx3(zip_bytes: bytes, pem_path: pathlib.Path) -> tuple[bytes, str]:
     return crx, ext_id
 
 
+def write_updates_xml(xml_path: pathlib.Path, ext_id: str, version: str) -> None:
+    crx_url = f"https://github.com/{REPO}/releases/latest/download/oneclick.crx"
+    xml = (
+        "<?xml version='1.0' encoding='UTF-8'?>\n"
+        "<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>\n"
+        f"  <app appid='{ext_id}'>\n"
+        f"    <updatecheck codebase='{crx_url}' version='{version}' />\n"
+        "  </app>\n"
+        "</gupdate>\n"
+    )
+    xml_path.write_text(xml, encoding="utf-8")
+
+
 def main() -> int:
     repo_root = pathlib.Path(__file__).resolve().parent.parent
     default_key = pathlib.Path.home() / ".config" / "oneclick" / "signing.pem"
 
-    parser = argparse.ArgumentParser(description="Build OneClick CRX3 and Web Store ZIP.")
+    parser = argparse.ArgumentParser(description="Build OneClick CRX3 and updates.xml.")
     parser.add_argument("--key", type=pathlib.Path, default=default_key, help="Path to RSA PEM key")
     parser.add_argument("--out-dir", type=pathlib.Path, default=repo_root / "dist", help="Output directory")
+    parser.add_argument("--webstore-zip", action="store_true", help="Also write a Web Store ZIP without update_url")
     args = parser.parse_args()
 
     if not args.key.is_file():
         print(f"Error: signing key not found at {args.key}", file=sys.stderr)
         return 1
 
-    zip_path = args.out_dir / "oneclick-webstore.zip"
+    args.out_dir.mkdir(parents=True, exist_ok=True)
     crx_path = args.out_dir / "oneclick.crx"
 
-    version = build_zip(repo_root, zip_path)
-    crx_bytes, ext_id = sign_crx3(zip_path.read_bytes(), args.key)
+    zip_bytes, version = build_zip_bytes(repo_root, strip_update_url=False)
+    crx_bytes, ext_id = sign_crx3(zip_bytes, args.key)
     crx_path.write_bytes(crx_bytes)
     os.chmod(crx_path, 0o644)
+
+    updates_path = repo_root / "updates.xml"
+    write_updates_xml(updates_path, ext_id, version)
 
     print(f"Version:      {version}")
     print(f"Extension ID: {ext_id}")
     print(f"CRX3:         {crx_path} ({len(crx_bytes)} bytes)")
-    print(f"WebStore ZIP: {zip_path} ({zip_path.stat().st_size} bytes)")
+    print(f"Updates XML:  {updates_path}")
+
+    if args.webstore_zip:
+        ws_bytes, _ = build_zip_bytes(repo_root, strip_update_url=True)
+        ws_path = args.out_dir / "oneclick-webstore.zip"
+        ws_path.write_bytes(ws_bytes)
+        print(f"WebStore ZIP: {ws_path} ({len(ws_bytes)} bytes)")
+
     return 0
 
 

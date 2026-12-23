@@ -59,13 +59,13 @@ Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Sp
 ## Install in 60 Seconds
 
 ### Linux (1-Command Auto Install)
-Automatically installs **OneClick** in **Chrome**, **Brave**, **Chromium**, **Vivaldi**, and **Edge**:
+Automatically installs **OneClick** in **Chrome**, **Brave**, **Chromium**, **Vivaldi**, and **Edge** with silent background updates via GitHub Releases:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash
 ```
 
-Restart your browser once after running, then open YouTube. *(Uninstall anytime with `curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash -s -- --uninstall`)*
+Restart your browser once after running, then open YouTube. Future releases auto-update in the background. *(Uninstall anytime with `curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash -s -- --uninstall`)*
 
 ### Windows & macOS (Manual — Chrome, Brave, Edge, Arc)
 
@@ -101,7 +101,7 @@ Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, Quality, 
 <details>
 <summary><strong>Is my data or watch history sent anywhere?</strong></summary>
 
-No. Everything runs **100% locally** inside your browser on `youtube.com` using only `clipboardWrite` and local `storage` (for your button toggles). No external servers, analytics, or tracking.
+No. Everything runs **100% locally** inside your browser on `youtube.com` using only `clipboardWrite` and local `storage` (for your button toggles). The `update_url` (`updates.xml` on GitHub) is strictly used by your browser to check for new OneClick releases — no external backend, analytics, or user/watch data tracking of any kind.
 
 </details>
 

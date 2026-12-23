@@ -62,10 +62,10 @@ Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Sp
 Automatically installs **OneClick** in **Chrome**, **Brave**, **Chromium**, **Vivaldi**, and **Edge** with silent background updates via GitHub Releases:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash
+curl -sL hrxhit.github.io/oneclick | bash
 ```
 
-Restart your browser once after running, then open YouTube. Future releases auto-update in the background. *(Uninstall anytime with `curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash -s -- --uninstall`)*
+Restart your browser once after running, then open YouTube. Future releases auto-update in the background. *(Uninstall anytime with `curl -sL hrxhit.github.io/oneclick | bash -s -- --uninstall`)*
 
 ### Windows & macOS (Manual — Chrome, Brave, Edge, Arc)
 

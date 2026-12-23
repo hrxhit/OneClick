@@ -21,8 +21,8 @@ while [ $# -gt 0 ]; do
 OneClick Linux Installer
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash
-  curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash -s -- --uninstall
+  curl -sL hrxhit.github.io/oneclick | bash
+  curl -sL hrxhit.github.io/oneclick | bash -s -- --uninstall
 
 Options:
   --crx <path>   Install from a local signed .crx file instead of downloading

@@ -62,6 +62,68 @@ h1 {
 }
 
 /* =========================================================
+   UPDATE BANNER
+   ========================================================= */
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--white);
+  text-decoration: none;
+  animation: fadeSlideIn 0.28s var(--ease) forwards;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    transform 0.16s var(--ease);
+}
+
+.update-banner[hidden] {
+  display: none;
+}
+
+.update-banner:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.update-banner:active {
+  transform: scale(0.99);
+}
+
+.update-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  min-width: 0;
+}
+
+.update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--white);
+  flex-shrink: 0;
+}
+
+.update-cta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--black);
+  background: var(--white);
+  padding: 4px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* =========================================================
    FEATURE LIST
    ========================================================= */
 .list {

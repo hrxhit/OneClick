@@ -12,14 +12,54 @@
   ];
 
   const DEFAULTS = Object.fromEntries(TOGGLE_FIELDS.map(({ key }) => [key, true]));
+  const UPDATES_XML_URL = "https://raw.githubusercontent.com/hrxhit/OneClick/main/updates.xml";
   const versionBadge = document.getElementById("ext-version");
+  const updateBanner = document.getElementById("update-banner");
+  const updateText = document.getElementById("update-text");
+  const currentVersion = chrome?.runtime?.getManifest?.()?.version || "";
 
-  if (versionBadge && chrome?.runtime?.getManifest) {
-    const manifest = chrome.runtime.getManifest();
-    if (manifest?.version) {
-      versionBadge.textContent = `v${manifest.version}`;
+  if (versionBadge && currentVersion) {
+    versionBadge.textContent = `v${currentVersion}`;
+  }
+
+  function isNewerVersion(remote, local) {
+    if (!remote || !local) return false;
+    const a = remote.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const b = local.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i += 1) {
+      const av = a[i] || 0;
+      const bv = b[i] || 0;
+      if (av !== bv) return av > bv;
+    }
+    return false;
+  }
+
+  async function checkForUpdate() {
+    if (!currentVersion || !updateBanner || !updateText) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try {
+      const res = await fetch(UPDATES_XML_URL, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) return;
+      const xml = await res.text();
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      const remoteVersion = doc.querySelector("updatecheck")?.getAttribute("version")?.trim();
+      if (remoteVersion && isNewerVersion(remoteVersion, currentVersion)) {
+        updateText.textContent = `Update v${remoteVersion} available`;
+        updateBanner.hidden = false;
+      }
+    } catch {
+      // Fail silently when offline or timed out.
+    } finally {
+      clearTimeout(timer);
     }
   }
+
+  checkForUpdate();
 
   function getToggleElement(id) {
     return document.getElementById(id);

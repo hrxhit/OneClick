@@ -12,7 +12,6 @@
   ];
 
   const DEFAULTS = Object.fromEntries(TOGGLE_FIELDS.map(({ key }) => [key, true]));
-  const UPDATES_XML_URL = "https://raw.githubusercontent.com/hrxhit/OneClick/main/updates.xml";
   const versionBadge = document.getElementById("ext-version");
   const updateBanner = document.getElementById("update-banner");
   const updateText = document.getElementById("update-text");
@@ -22,44 +21,20 @@
     versionBadge.textContent = `v${currentVersion}`;
   }
 
-  function isNewerVersion(remote, local) {
-    if (!remote || !local) return false;
-    const a = remote.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
-    const b = local.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
-    const len = Math.max(a.length, b.length);
-    for (let i = 0; i < len; i += 1) {
-      const av = a[i] || 0;
-      const bv = b[i] || 0;
-      if (av !== bv) return av > bv;
-    }
-    return false;
+  function showUpdateBanner(latestVersion) {
+    if (!updateBanner || !updateText || !latestVersion) return;
+    updateText.textContent = `Update v${latestVersion} available`;
+    updateBanner.hidden = false;
   }
 
-  async function checkForUpdate() {
-    if (!currentVersion || !updateBanner || !updateText) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    try {
-      const res = await fetch(UPDATES_XML_URL, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (!res.ok) return;
-      const xml = await res.text();
-      const doc = new DOMParser().parseFromString(xml, "application/xml");
-      const remoteVersion = doc.querySelector("updatecheck")?.getAttribute("version")?.trim();
-      if (remoteVersion && isNewerVersion(remoteVersion, currentVersion)) {
-        updateText.textContent = `Update v${remoteVersion} available`;
-        updateBanner.hidden = false;
+  if (chrome?.runtime?.sendMessage) {
+    chrome.runtime.sendMessage({ type: "ONECLICK_CHECK_UPDATE" }, (res) => {
+      if (chrome.runtime.lastError) return;
+      if (res?.updateAvailable && res?.latestVersion) {
+        showUpdateBanner(res.latestVersion);
       }
-    } catch {
-      // Fail silently when offline or timed out.
-    } finally {
-      clearTimeout(timer);
-    }
+    });
   }
-
-  checkForUpdate();
 
   function getToggleElement(id) {
     return document.getElementById(id);

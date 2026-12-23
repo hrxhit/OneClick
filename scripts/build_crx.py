@@ -15,6 +15,7 @@ import zipfile
 REPO = "hrxhit/OneClick"
 RUNTIME_FILES = [
     "manifest.json",
+    "background.js",
     "content.js",
     "content.css",
     "inject.js",

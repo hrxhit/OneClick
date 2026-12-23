@@ -106,10 +106,11 @@ h1 {
 }
 
 .update-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
-  background: var(--white);
+  background: #30d158;
+  box-shadow: 0 0 8px rgba(48, 209, 88, 0.72);
   flex-shrink: 0;
 }
 

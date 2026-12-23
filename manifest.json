@@ -12,8 +12,12 @@
   },
   "permissions": [
     "clipboardWrite",
-    "storage"
+    "storage",
+    "alarms"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "OneClick",

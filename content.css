@@ -91,17 +91,28 @@
 }
 
 /* =========================================================
-   PLAYER CONTROL BUTTONS & SCROLLER POPOVERS (SPEED + QUALITY)
+   PLAYER INLINE EXPANDING CONTROLS (SPEED + QUALITY)
    ========================================================= */
+#movie_player .my-yt-inline-control {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  vertical-align: top;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
 #movie_player #my-yt-speed-btn,
 #movie_player #my-yt-quality-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: auto;
-  min-width: 44px;
+  min-width: 40px;
   height: 100%;
-  padding: 0 6px;
+  padding: 0 5px;
   margin: 0;
   border: none;
   background: transparent;
@@ -122,33 +133,47 @@
   align-items: center;
   justify-content: center;
   height: 24px;
-  min-width: 34px;
+  min-width: 46px;
   padding: 0 8px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.2px;
   white-space: nowrap;
   box-sizing: border-box;
   transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
+#movie_player .my-yt-quality-pill {
+  min-width: 56px;
+}
+
 #movie_player.ytp-big-mode .my-yt-speed-pill,
 #movie_player.ytp-big-mode .my-yt-quality-pill {
   height: 28px;
-  min-width: 40px;
+  min-width: 52px;
   padding: 0 10px;
   border-radius: 14px;
   font-size: 13px;
 }
 
-#movie_player #my-yt-speed-btn:hover .my-yt-speed-pill,
-#movie_player #my-yt-speed-btn.is-open .my-yt-speed-pill,
-#movie_player #my-yt-quality-btn:hover .my-yt-quality-pill,
-#movie_player #my-yt-quality-btn.is-open .my-yt-quality-pill {
+#movie_player.ytp-big-mode .my-yt-quality-pill {
+  min-width: 64px;
+}
+
+#movie_player .my-yt-inline-control:hover .my-yt-speed-pill,
+#movie_player .my-yt-inline-control.is-open .my-yt-speed-pill,
+#movie_player .my-yt-inline-control:hover .my-yt-quality-pill,
+#movie_player .my-yt-inline-control.is-open .my-yt-quality-pill {
   background: rgba(255, 255, 255, 0.28);
+}
+
+#movie_player #my-yt-speed-btn:focus-visible .my-yt-speed-pill,
+#movie_player #my-yt-quality-btn:focus-visible .my-yt-quality-pill {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
 }
 
 #movie_player #my-yt-speed-btn.is-active .my-yt-speed-pill,
@@ -157,10 +182,10 @@
   color: #0f0f0f;
 }
 
-#movie_player #my-yt-speed-btn.is-active:hover .my-yt-speed-pill,
-#movie_player #my-yt-speed-btn.is-active.is-open .my-yt-speed-pill,
-#movie_player #my-yt-quality-btn.is-active:hover .my-yt-quality-pill,
-#movie_player #my-yt-quality-btn.is-active.is-open .my-yt-quality-pill {
+#movie_player .my-yt-inline-control:hover #my-yt-speed-btn.is-active .my-yt-speed-pill,
+#movie_player .my-yt-inline-control.is-open #my-yt-speed-btn.is-active .my-yt-speed-pill,
+#movie_player .my-yt-inline-control:hover #my-yt-quality-btn.is-active .my-yt-quality-pill,
+#movie_player .my-yt-inline-control.is-open #my-yt-quality-btn.is-active .my-yt-quality-pill {
   background: #fff;
 }
 
@@ -169,196 +194,97 @@
   transform: scale(0.95);
 }
 
-#movie_player #my-yt-speed-popover,
-#movie_player #my-yt-quality-popover {
-  position: absolute;
-  z-index: 75;
-  width: 138px;
-  max-height: calc(100% - 76px);
-  padding: 8px;
-  border-radius: 14px;
-  background: rgba(20, 20, 20, 0.88);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  color: #fff;
-  font-family: "YouTube Sans", Roboto, Arial, sans-serif;
-  display: none;
-  flex-direction: column;
-  gap: 6px;
-  box-sizing: border-box;
-  user-select: none;
-}
-
-#movie_player #my-yt-quality-popover {
-  width: 164px;
-}
-
-#movie_player #my-yt-speed-popover.is-open,
-#movie_player #my-yt-quality-popover.is-open {
-  display: flex;
-}
-
-/* Invisible hover bridge between button and popover */
-#movie_player #my-yt-speed-popover::after,
-#movie_player #my-yt-quality-popover::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -14px;
-  height: 14px;
-}
-
-#movie_player .my-yt-speed-pop-header,
-#movie_player .my-yt-quality-pop-header {
-  display: flex;
+#movie_player .my-yt-inline-panel {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 2px 4px;
-}
-
-#movie_player .my-yt-speed-pop-title,
-#movie_player .my-yt-quality-pop-title {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: rgba(255, 255, 255, 0.65);
-}
-
-#movie_player .my-yt-speed-pop-value,
-#movie_player .my-yt-quality-pop-value {
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-}
-
-#movie_player .my-yt-speed-list,
-#movie_player .my-yt-quality-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 156px;
-  overflow-y: auto;
-  padding-right: 2px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-}
-
-#movie_player .my-yt-quality-list {
-  max-height: 160px;
-}
-
-#movie_player .my-yt-speed-list::-webkit-scrollbar,
-#movie_player .my-yt-quality-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-#movie_player .my-yt-speed-list::-webkit-scrollbar-thumb,
-#movie_player .my-yt-quality-list::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-}
-
-#movie_player .my-yt-speed-option,
-#movie_player .my-yt-quality-option {
-  width: 100%;
-  height: 29px;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
   flex-shrink: 0;
-  border: none;
-  border-radius: 8px;
-  padding: 0 10px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.88);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  transition:
+    width 0.2s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.14s ease;
+}
+
+#movie_player .my-yt-inline-control:hover .my-yt-inline-panel,
+#movie_player .my-yt-inline-control.is-open .my-yt-inline-panel,
+#movie_player .my-yt-inline-control:has(:focus-visible) .my-yt-inline-panel {
+  width: 74px;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    width 0.2s cubic-bezier(0, 0, 0.2, 1),
+    opacity 0.14s ease;
+}
+
+#movie_player.ytp-big-mode .my-yt-inline-control:hover .my-yt-inline-panel,
+#movie_player.ytp-big-mode .my-yt-inline-control.is-open .my-yt-inline-panel,
+#movie_player.ytp-big-mode .my-yt-inline-control:has(:focus-visible) .my-yt-inline-panel {
+  width: 90px;
+}
+
+#movie_player .my-yt-inline-panel-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  cursor: pointer;
+  width: 74px;
+  height: 100%;
+  padding: 0 8px 0 3px;
   box-sizing: border-box;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-#movie_player .my-yt-speed-option:hover,
-#movie_player .my-yt-quality-option:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-}
-
-#movie_player .my-yt-speed-option.is-selected,
-#movie_player .my-yt-quality-option.is-selected {
-  background: #fff;
-  color: #0f0f0f;
-  font-weight: 700;
-}
-
-#movie_player .my-yt-speed-option-tag,
-#movie_player .my-yt-quality-option-tag {
-  font-size: 10px;
-  font-weight: 600;
-  opacity: 0.65;
   flex-shrink: 0;
 }
 
-#movie_player .my-yt-quality-auto-wrap {
-  padding-top: 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+#movie_player.ytp-big-mode .my-yt-inline-panel-inner {
+  width: 90px;
+  padding: 0 10px 0 4px;
 }
 
-#movie_player .my-yt-quality-empty {
-  font-size: 12px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.58);
-  padding: 10px 6px;
-}
-
-#movie_player .my-yt-speed-slider-row,
-#movie_player .my-yt-quality-slider-row {
-  padding: 4px 2px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  display: flex;
-  align-items: center;
-}
-
-#movie_player .my-yt-speed-slider,
-#movie_player .my-yt-quality-slider {
+#movie_player .my-yt-inline-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-sizing: border-box;
   outline: none;
   cursor: pointer;
-  margin: 6px 0;
 }
 
-#movie_player .my-yt-quality-slider {
+#movie_player.ytp-big-mode .my-yt-inline-slider {
+  height: 32px;
+}
+
+#movie_player .my-yt-inline-slider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 3px;
+  border: none;
+  border-radius: 999px;
   background: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0.9) var(--my-yt-q-pct, 0%),
-    rgba(255, 255, 255, 0.24) var(--my-yt-q-pct, 0%)
+    rgba(255, 255, 255, 0.94) var(--my-yt-slider-pct, 0%),
+    rgba(255, 255, 255, 0.26) var(--my-yt-slider-pct, 0%)
   );
 }
 
-#movie_player .my-yt-quality-slider:disabled {
+#movie_player.ytp-big-mode .my-yt-inline-slider::-webkit-slider-runnable-track {
+  height: 4px;
+}
+
+#movie_player .my-yt-inline-slider:disabled {
   opacity: 0.45;
   cursor: default;
 }
 
-#movie_player .my-yt-speed-slider::-webkit-slider-thumb,
-#movie_player .my-yt-quality-slider::-webkit-slider-thumb {
+#movie_player .my-yt-inline-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
   border-radius: 50%;
   background: #fff;
   border: none;
@@ -367,18 +293,15 @@
   transition: transform 0.1s ease;
 }
 
-#movie_player .my-yt-speed-slider::-webkit-slider-thumb:hover,
-#movie_player .my-yt-quality-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+#movie_player.ytp-big-mode .my-yt-inline-slider::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
 }
 
-#movie_player .my-yt-speed-hint,
-#movie_player .my-yt-quality-hint {
-  font-size: 10px;
-  line-height: 1.2;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.52);
-  padding-bottom: 1px;
+#movie_player .my-yt-inline-slider:not(:disabled):hover::-webkit-slider-thumb,
+#movie_player .my-yt-inline-slider:not(:disabled):active::-webkit-slider-thumb {
+  transform: scale(1.15);
 }
 
 /* =========================================================

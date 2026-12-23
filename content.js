@@ -387,12 +387,14 @@
   }
 
   // =========================================================
-  // 8. SHARED PLAYER CONTROL & POPOVER HELPERS
+  // 8. SHARED PLAYER INLINE CONTROL HELPERS
   // =========================================================
+  const SPEED_CONTROL_ID = "my-yt-speed-control";
   const SPEED_BTN_ID = "my-yt-speed-btn";
-  const SPEED_POPOVER_ID = "my-yt-speed-popover";
+  const SPEED_SLIDER_ID = "my-yt-speed-slider";
+  const QUALITY_CONTROL_ID = "my-yt-quality-control";
   const QUALITY_BTN_ID = "my-yt-quality-btn";
-  const QUALITY_POPOVER_ID = "my-yt-quality-popover";
+  const QUALITY_SLIDER_ID = "my-yt-quality-slider";
 
   function getMoviePlayer() {
     return document.getElementById("movie_player");
@@ -497,76 +499,29 @@
     return svg;
   }
 
-  function centerPresetItem(listEl, itemEl, smooth = false) {
-    if (!listEl || !itemEl) return;
-    const targetTop = Math.max(
-      0,
-      itemEl.offsetTop - listEl.clientHeight / 2 + itemEl.clientHeight / 2
-    );
-    if (smooth && typeof listEl.scrollTo === "function") {
-      listEl.scrollTo({ top: targetTop, behavior: "smooth" });
-    } else {
-      listEl.scrollTop = targetTop;
-    }
-  }
-
-  function positionPlayerPopover(btnId, popoverId, fallbackWidth, fallbackHeight) {
-    const player = getMoviePlayer();
-    const btn = document.getElementById(btnId);
-    const popover = document.getElementById(popoverId);
-    if (!player || !btn || !popover || !popover.classList.contains("is-open")) return;
-
-    const playerRect = player.getBoundingClientRect();
-    const btnRect = btn.getBoundingClientRect();
-    if (playerRect.width <= 0 || btnRect.width <= 0) return;
-
-    const popW = popover.offsetWidth || fallbackWidth;
-    const popH = popover.offsetHeight || fallbackHeight;
-
-    let left = btnRect.left - playerRect.left + btnRect.width / 2 - popW / 2;
-    left = Math.max(8, Math.min(left, playerRect.width - popW - 8));
-
-    let bottom = playerRect.bottom - btnRect.top + 10;
-    const maxBottom = Math.max(10, playerRect.height - popH - 8);
-    bottom = Math.min(bottom, maxBottom);
-
-    popover.style.left = `${Math.round(left)}px`;
-    popover.style.bottom = `${Math.round(bottom)}px`;
-  }
-
-  function createPopoverController({
-    btnId,
-    popoverId,
-    fallbackWidth,
-    fallbackHeight,
+  function createInlineControlController({
+    controlId,
     isDragging,
     onBeforeOpen,
     onOpenSync,
   }) {
-    let openTimer = null;
     let closeTimer = null;
-    let hoverBtn = false;
-    let hoverPopover = false;
+    let hoverControl = false;
 
     function cancelTimers() {
-      clearTimeout(openTimer);
       clearTimeout(closeTimer);
-    }
-
-    function position() {
-      positionPlayerPopover(btnId, popoverId, fallbackWidth, fallbackHeight);
+      closeTimer = null;
     }
 
     function close() {
       cancelTimers();
-      document.getElementById(btnId)?.classList.remove("is-open");
-      document.getElementById(popoverId)?.classList.remove("is-open");
+      document.getElementById(controlId)?.classList.remove("is-open");
     }
 
     function scheduleClose(delayMs = 180) {
       clearTimeout(closeTimer);
       closeTimer = setTimeout(() => {
-        if (hoverBtn || hoverPopover || isDragging()) return;
+        if (hoverControl || isDragging()) return;
         close();
       }, delayMs);
     }
@@ -575,77 +530,132 @@
       cancelTimers();
       onBeforeOpen?.();
 
-      const btn = document.getElementById(btnId);
-      const popover = document.getElementById(popoverId);
-      if (!btn || !popover) return;
+      const control = document.getElementById(controlId);
+      if (!control) return;
 
-      const wasOpen = popover.classList.contains("is-open");
-      btn.classList.add("is-open");
-      popover.classList.add("is-open");
-      position();
-      onOpenSync?.(!wasOpen);
+      control.classList.add("is-open");
+      onOpenSync?.();
 
-      if (autoHideMs > 0 && !hoverBtn && !hoverPopover && !isDragging()) {
+      if (autoHideMs > 0 && !hoverControl && !isDragging()) {
         scheduleClose(autoHideMs);
       }
     }
 
-    function openDelayed(delayMs = 80) {
-      clearTimeout(openTimer);
-      openTimer = setTimeout(() => openNow(), delayMs);
-    }
-
     function resetState() {
       close();
-      hoverBtn = false;
-      hoverPopover = false;
+      hoverControl = false;
     }
 
-    function bindButtonHover(btn) {
-      btn.addEventListener("mouseenter", () => {
-        hoverBtn = true;
-        clearTimeout(closeTimer);
-        openDelayed(80);
-      });
-      btn.addEventListener("mouseleave", () => {
-        hoverBtn = false;
-        clearTimeout(openTimer);
-        scheduleClose(180);
-      });
-    }
-
-    function bindPopoverHover(popover) {
-      popover.addEventListener("mouseenter", () => {
-        hoverPopover = true;
+    function bindHover(control) {
+      control.addEventListener("mouseenter", () => {
+        hoverControl = true;
         cancelTimers();
+        onBeforeOpen?.();
+        onOpenSync?.();
       });
-      popover.addEventListener("mouseleave", () => {
-        hoverPopover = false;
-        scheduleClose(180);
+      control.addEventListener("mouseleave", () => {
+        hoverControl = false;
+        if (document.getElementById(controlId)?.classList.contains("is-open")) {
+          scheduleClose(160);
+        }
       });
     }
 
     return {
       close,
       openNow,
-      openDelayed,
       scheduleClose,
-      position,
       resetState,
-      bindButtonHover,
-      bindPopoverHover,
-      isBusy: () => hoverBtn || hoverPopover || isDragging(),
-      setHoverBtn: (v) => {
-        hoverBtn = v;
-      },
-      setHoverPopover: (v) => {
-        hoverPopover = v;
+      bindHover,
+      isBusy: () => hoverControl || isDragging(),
+      setHoverControl: (v) => {
+        hoverControl = v;
       },
     };
   }
 
+  function createInlineSliderControl({
+    controlId,
+    btnId,
+    pillClass,
+    initialPillText,
+    sliderId,
+    sliderClass,
+    sliderAriaLabel,
+    min,
+    max,
+    step,
+    value,
+    controller,
+    onPillClick,
+    onStartDrag,
+    onSliderInput,
+    onSliderChange,
+    onWheel,
+  }) {
+    const control = document.createElement("div");
+    control.id = controlId;
+    control.className = "my-yt-inline-control";
+
+    const btn = document.createElement("button");
+    btn.id = btnId;
+    btn.type = "button";
+    btn.className = "my-yt-inline-btn";
+
+    const pill = document.createElement("span");
+    pill.className = pillClass;
+    pill.textContent = initialPillText;
+    btn.appendChild(pill);
+
+    stopPropagationFor(btn, ["mousedown", "pointerdown", "dblclick"]);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onPillClick(e, btn);
+      if (e.detail > 0) btn.blur();
+    });
+
+    const panel = document.createElement("div");
+    panel.className = "my-yt-inline-panel";
+    stopPropagationFor(panel, ["click", "mousedown", "pointerdown", "dblclick"]);
+
+    const panelInner = document.createElement("div");
+    panelInner.className = "my-yt-inline-panel-inner";
+
+    const slider = document.createElement("input");
+    slider.id = sliderId;
+    slider.type = "range";
+    slider.className = `my-yt-inline-slider ${sliderClass}`;
+    slider.min = String(min);
+    slider.max = String(max);
+    slider.step = String(step);
+    slider.value = String(value);
+    slider.setAttribute("aria-label", sliderAriaLabel);
+
+    const startDrag = () => {
+      onStartDrag();
+      controller.openNow();
+    };
+    slider.addEventListener("pointerdown", startDrag);
+    slider.addEventListener("mousedown", startDrag);
+    slider.addEventListener("input", () => onSliderInput(slider));
+    slider.addEventListener("change", () => {
+      onSliderChange?.(slider);
+      slider.blur();
+    });
+
+    panelInner.appendChild(slider);
+    panel.appendChild(panelInner);
+    control.append(btn, panel);
+
+    controller.bindHover(control);
+    control.addEventListener("wheel", onWheel, { passive: false });
+
+    return control;
+  }
+
   // =========================================================
-  // 9. PLAYER SPEED BUTTON & SCROLLER
+  // 9. PLAYER SPEED INLINE CONTROL
   // =========================================================
   const SPEED_DEFAULT = 1;
   const SPEED_TOGGLE = 1.5;
@@ -654,23 +664,17 @@
   const SPEED_STEP = 0.25;
   const SPEED_FINE_STEP = 0.05;
   const SPEED_WHEEL_THRESHOLD = 50;
-  const SPEED_PRESETS = [
-    4, 3.75, 3.5, 3.25, 3, 2.75, 2.5, 2.25, 2, 1.75, 1.5, 1.25, 1, 0.75, 0.5, 0.25,
-  ];
 
   let boundVideo = null;
   let lastRenderedSpeed = null;
   const speedPillWheel = createWheelStepAccumulator(SPEED_WHEEL_THRESHOLD);
   let isDraggingSpeedSlider = false;
 
-  const speedPopover = createPopoverController({
-    btnId: SPEED_BTN_ID,
-    popoverId: SPEED_POPOVER_ID,
-    fallbackWidth: 138,
-    fallbackHeight: 236,
+  const speedControl = createInlineControlController({
+    controlId: SPEED_CONTROL_ID,
     isDragging: () => isDraggingSpeedSlider,
-    onBeforeOpen: () => qualityPopover?.close(),
-    onOpenSync: (recenter) => updateSpeedUI(getCurrentSpeed(), { recenter }),
+    onBeforeOpen: () => qualityControl?.close(),
+    onOpenSync: () => updateSpeedUI(getCurrentSpeed()),
   });
 
   function clampSpeed(rate) {
@@ -702,30 +706,8 @@
     return video ? clampSpeed(video.playbackRate) : SPEED_DEFAULT;
   }
 
-  function findNearestPresetButton(listEl, rate) {
-    if (!listEl) return null;
-    const options = listEl.querySelectorAll(".my-yt-speed-option");
-    let exact = null;
-    let nearest = null;
-    let bestDiff = Infinity;
-
-    for (const opt of options) {
-      const optRate = Number(opt.dataset.rate);
-      const diff = Math.abs(optRate - rate);
-      const isMatch = diff < 0.005;
-      opt.classList.toggle("is-selected", isMatch);
-      if (isMatch) exact = opt;
-      if (diff < bestDiff) {
-        bestDiff = diff;
-        nearest = opt;
-      }
-    }
-    return exact || nearest;
-  }
-
-  function updateSpeedUI(rate = getCurrentSpeed(), { recenter = false } = {}) {
+  function updateSpeedUI(rate = getCurrentSpeed()) {
     const speed = clampSpeed(rate);
-    const speedChanged = lastRenderedSpeed !== speed;
     lastRenderedSpeed = speed;
 
     const label = formatSpeed(speed);
@@ -738,25 +720,20 @@
       btn.classList.toggle("is-active", isCustom);
       btn.setAttribute(
         "aria-label",
-        `Playback speed ${label}. Click to toggle 1.5x, scroll to adjust.`
+        `Playback speed ${label}. Click to toggle 1.5x, hover or scroll to adjust.`
       );
     }
 
-    const popover = document.getElementById(SPEED_POPOVER_ID);
-    if (!popover) return;
-
-    const readout = popover.querySelector(".my-yt-speed-pop-value");
-    if (readout) readout.textContent = label;
-
-    const slider = popover.querySelector(".my-yt-speed-slider");
-    if (slider && Math.abs(Number(slider.value) - speed) > 0.001) {
-      slider.value = String(speed);
-    }
-
-    const listEl = popover.querySelector(".my-yt-speed-list");
-    const targetOpt = findNearestPresetButton(listEl, speed);
-    if (popover.classList.contains("is-open") && (recenter || speedChanged)) {
-      centerPresetItem(listEl, targetOpt, !recenter && !isDraggingSpeedSlider);
+    const slider = document.getElementById(SPEED_SLIDER_ID);
+    if (slider) {
+      if (Math.abs(Number(slider.value) - speed) > 0.001) {
+        slider.value = String(speed);
+      }
+      const pct = Math.max(
+        0,
+        Math.min(100, ((speed - SPEED_MIN) / (SPEED_MAX - SPEED_MIN)) * 100)
+      );
+      slider.style.setProperty("--my-yt-slider-pct", `${pct.toFixed(2)}%`);
     }
   }
 
@@ -780,134 +757,38 @@
       applyPlaybackRate(next);
     }
 
-    speedPopover.openNow(1200);
+    speedControl.openNow(1200);
   }
 
-  function createSpeedButton() {
-    const btn = document.createElement("button");
-    btn.id = SPEED_BTN_ID;
-    btn.type = "button";
-
-    const pill = document.createElement("span");
-    pill.className = "my-yt-speed-pill";
-    pill.textContent = formatSpeed(getCurrentSpeed());
-    btn.appendChild(pill);
-
-    stopPropagationFor(btn, ["mousedown", "pointerdown", "dblclick"]);
-
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const next =
-        Math.abs(getCurrentSpeed() - SPEED_TOGGLE) < 0.01 ? SPEED_DEFAULT : SPEED_TOGGLE;
-      applyPlaybackRate(next);
-      if (e.detail > 0) btn.blur();
+  function createSpeedControl() {
+    const initialSpeed = getCurrentSpeed();
+    return createInlineSliderControl({
+      controlId: SPEED_CONTROL_ID,
+      btnId: SPEED_BTN_ID,
+      pillClass: "my-yt-speed-pill",
+      initialPillText: formatSpeed(initialSpeed),
+      sliderId: SPEED_SLIDER_ID,
+      sliderClass: "my-yt-speed-slider",
+      sliderAriaLabel: "Playback speed",
+      min: SPEED_MIN,
+      max: SPEED_MAX,
+      step: SPEED_FINE_STEP,
+      value: initialSpeed,
+      controller: speedControl,
+      onPillClick: () => {
+        const next =
+          Math.abs(getCurrentSpeed() - SPEED_TOGGLE) < 0.01 ? SPEED_DEFAULT : SPEED_TOGGLE;
+        applyPlaybackRate(next);
+      },
+      onStartDrag: () => {
+        isDraggingSpeedSlider = true;
+      },
+      onSliderInput: (slider) => {
+        applyPlaybackRate(Number(slider.value));
+      },
+      onWheel: (e) =>
+        handleSpeedWheel(e, e.target?.id === SPEED_SLIDER_ID),
     });
-
-    speedPopover.bindButtonHover(btn);
-
-    btn.addEventListener(
-      "wheel",
-      (e) => handleSpeedWheel(e, false),
-      { passive: false }
-    );
-
-    return btn;
-  }
-
-  function createSpeedPopover() {
-    const popover = document.createElement("div");
-    popover.id = SPEED_POPOVER_ID;
-    popover.setAttribute("role", "dialog");
-    popover.setAttribute("aria-label", "Playback speed scroller");
-
-    stopPropagationFor(popover, ["click", "mousedown", "pointerdown", "dblclick"]);
-
-    const header = document.createElement("div");
-    header.className = "my-yt-speed-pop-header";
-
-    const title = document.createElement("span");
-    title.className = "my-yt-speed-pop-title";
-    title.textContent = "Speed";
-
-    const valueEl = document.createElement("span");
-    valueEl.className = "my-yt-speed-pop-value";
-    valueEl.textContent = formatSpeed(getCurrentSpeed());
-    header.append(title, valueEl);
-
-    const listEl = document.createElement("div");
-    listEl.className = "my-yt-speed-list";
-    listEl.setAttribute("role", "listbox");
-    listEl.setAttribute("aria-label", "Speed presets");
-
-    for (const preset of SPEED_PRESETS) {
-      const opt = document.createElement("button");
-      opt.type = "button";
-      opt.className = "my-yt-speed-option";
-      opt.dataset.rate = String(preset);
-
-      const labelSpan = document.createElement("span");
-      labelSpan.textContent = formatSpeed(preset);
-      opt.appendChild(labelSpan);
-
-      if (preset === SPEED_TOGGLE || preset === SPEED_DEFAULT) {
-        const tag = document.createElement("span");
-        tag.className = "my-yt-speed-option-tag";
-        tag.textContent = preset === SPEED_DEFAULT ? "Normal" : "Quick";
-        opt.appendChild(tag);
-      }
-
-      opt.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        applyPlaybackRate(preset);
-        if (e.detail > 0) opt.blur();
-      });
-
-      listEl.appendChild(opt);
-    }
-
-    const sliderRow = document.createElement("div");
-    sliderRow.className = "my-yt-speed-slider-row";
-
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.className = "my-yt-speed-slider";
-    slider.min = String(SPEED_MIN);
-    slider.max = String(SPEED_MAX);
-    slider.step = String(SPEED_FINE_STEP);
-    slider.value = String(getCurrentSpeed());
-    slider.setAttribute("aria-label", "Fine playback speed");
-
-    const startDrag = () => {
-      isDraggingSpeedSlider = true;
-      speedPopover.openNow();
-    };
-    slider.addEventListener("pointerdown", startDrag);
-    slider.addEventListener("mousedown", startDrag);
-    slider.addEventListener("input", () => {
-      applyPlaybackRate(Number(slider.value));
-    });
-    slider.addEventListener("change", () => {
-      slider.blur();
-    });
-    sliderRow.appendChild(slider);
-
-    const hint = document.createElement("div");
-    hint.className = "my-yt-speed-hint";
-    hint.textContent = "Click: 1.5x · Scroll: adjust";
-
-    popover.append(header, listEl, sliderRow, hint);
-
-    speedPopover.bindPopoverHover(popover);
-
-    popover.addEventListener(
-      "wheel",
-      (e) => handleSpeedWheel(e, e.target?.classList?.contains("my-yt-speed-slider")),
-      { passive: false }
-    );
-
-    return popover;
   }
 
   function onVideoRateChange() {
@@ -935,12 +816,11 @@
   }
 
   function removeSpeedControl() {
-    speedPopover.resetState();
+    speedControl.resetState();
     speedPillWheel.reset();
     isDraggingSpeedSlider = false;
     lastRenderedSpeed = null;
-    document.getElementById(SPEED_BTN_ID)?.remove();
-    document.getElementById(SPEED_POPOVER_ID)?.remove();
+    document.getElementById(SPEED_CONTROL_ID)?.remove();
     if (boundVideo) {
       boundVideo.removeEventListener("ratechange", onVideoRateChange);
       boundVideo.removeEventListener("loadedmetadata", onVideoMediaLoaded);
@@ -962,29 +842,19 @@
     const mountTarget = findPlayerControlsMountTarget(player);
     if (!mountTarget) return;
 
-    const existingBtn = document.getElementById(SPEED_BTN_ID);
-    const existingPopover = document.getElementById(SPEED_POPOVER_ID);
+    const existingControl = document.getElementById(SPEED_CONTROL_ID);
     let mounted = false;
 
-    if (!existingBtn || existingBtn.parentElement !== mountTarget) {
-      if (existingBtn) existingBtn.remove();
-      speedPopover.setHoverBtn(false);
-      mountTarget.prepend(createSpeedButton());
-      mounted = true;
-    }
-
-    if (!existingPopover || existingPopover.parentElement !== player) {
-      if (existingPopover) existingPopover.remove();
-      speedPopover.setHoverPopover(false);
+    if (!existingControl || existingControl.parentElement !== mountTarget) {
+      if (existingControl) existingControl.remove();
+      speedControl.setHoverControl(false);
       isDraggingSpeedSlider = false;
-      player.appendChild(createSpeedPopover());
+      mountTarget.prepend(createSpeedControl());
       mounted = true;
     }
 
-    if (player.classList.contains("ytp-autohide") && !speedPopover.isBusy()) {
-      speedPopover.close();
-    } else if (existingPopover?.classList.contains("is-open")) {
-      speedPopover.position();
+    if (player.classList.contains("ytp-autohide") && !speedControl.isBusy()) {
+      speedControl.close();
     }
 
     const currentSpeed = getCurrentSpeed();
@@ -994,7 +864,7 @@
   }
 
   // =========================================================
-  // 10. PLAYER QUALITY BUTTON & SCROLLER
+  // 10. PLAYER QUALITY INLINE CONTROL
   // =========================================================
   const QUALITY_WHEEL_THRESHOLD = 45;
   const QUALITY_COMMIT_DEBOUNCE_MS = 140;
@@ -1015,20 +885,16 @@
   let pendingCommitPayload = null;
   const qualityPillWheel = createWheelStepAccumulator(QUALITY_WHEEL_THRESHOLD);
   let isDraggingQualitySlider = false;
-  let lastRenderedQualityOptionsKey = "";
   let lastRenderedQualitySelectionKey = "";
   let lastQualityRequestMs = 0;
 
-  const qualityPopover = createPopoverController({
-    btnId: QUALITY_BTN_ID,
-    popoverId: QUALITY_POPOVER_ID,
-    fallbackWidth: 164,
-    fallbackHeight: 270,
+  const qualityControl = createInlineControlController({
+    controlId: QUALITY_CONTROL_ID,
     isDragging: () => isDraggingQualitySlider,
-    onBeforeOpen: () => speedPopover?.close(),
-    onOpenSync: (recenter) => {
+    onBeforeOpen: () => speedControl?.close(),
+    onOpenSync: () => {
       requestQualityState();
-      updateQualityUI({ recenter });
+      updateQualityUI();
     },
   });
 
@@ -1049,11 +915,6 @@
     if (!opt) return "Auto";
     const base = String(opt.label || opt.quality || "").replace(/\s+/g, "");
     return opt.isPremium && !base.endsWith("+") ? `${base}+` : base;
-  }
-
-  function formatReadoutLabel(opt) {
-    if (!opt) return "Auto";
-    return opt.isPremium ? `${opt.label} Prem` : opt.label;
   }
 
   function formatShortResolution(quality, label) {
@@ -1177,105 +1038,36 @@
     };
   }
 
-  function renderQualityOptionsList(popover, options) {
-    const optionsKey = JSON.stringify(
-      options.map((o) => [o.quality, o.label, o.formatId || "", o.tag || ""])
-    );
-    if (optionsKey === lastRenderedQualityOptionsKey && popover.dataset.rendered === "1") {
-      return false;
-    }
-    lastRenderedQualityOptionsKey = optionsKey;
-    popover.dataset.rendered = "1";
-
-    const listEl = popover.querySelector(".my-yt-quality-list");
-    if (!listEl) return false;
-
-    listEl.textContent = "";
-
-    if (options.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "my-yt-quality-empty";
-      empty.textContent = qualityState.isAd ? "Unavailable during ad" : "Loading qualities…";
-      listEl.appendChild(empty);
-    } else {
-      options.forEach((opt, idx) => {
-        const row = document.createElement("button");
-        row.type = "button";
-        row.className = "my-yt-quality-option";
-        row.dataset.index = String(idx);
-        row.dataset.quality = opt.quality;
-
-        const labelSpan = document.createElement("span");
-        labelSpan.textContent = opt.label;
-        row.appendChild(labelSpan);
-
-        if (opt.tag) {
-          const tag = document.createElement("span");
-          tag.className = "my-yt-quality-option-tag";
-          tag.textContent = opt.tag;
-          row.appendChild(tag);
-        }
-
-        row.addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          selectQualityOption(opt, 0);
-          if (e.detail > 0) row.blur();
-        });
-
-        listEl.appendChild(row);
-      });
-    }
-
-    const slider = popover.querySelector(".my-yt-quality-slider");
-    if (slider) {
-      if (options.length <= 1) {
-        slider.min = "0";
-        slider.max = "1";
-        slider.value = "1";
-        slider.disabled = true;
-        slider.style.setProperty("--my-yt-q-pct", "100%");
-      } else {
-        slider.min = "0";
-        slider.max = String(options.length - 1);
-        slider.step = "1";
-        slider.disabled = false;
-      }
-    }
-
-    return true;
-  }
-
-  function updateQualityUI({ recenter = false, smoothScroll = false } = {}) {
+  function updateQualityUI() {
     const options = qualityState.options || [];
     const view = getEffectiveQualityView();
+    const hasAutoStop = qualityState.supportsAuto !== false && options.length > 0;
     const activePlaybackShort = formatShortResolution(
       qualityState.playback,
       qualityState.playbackLabel
     );
 
     const selectionKey = [
+      qualityState.videoId || "",
       qualityState.isAd ? "ad" : "ok",
+      qualityState.supportsAuto === false ? "noauto" : "auto",
       view.mode,
       view.optionIndex,
+      view.anchorIndex,
       view.option?.label || "",
       activePlaybackShort,
       options.length,
     ].join("|");
 
-    const btn = document.getElementById(QUALITY_BTN_ID);
-    const popover = document.getElementById(QUALITY_POPOVER_ID);
-    const listRebuilt = popover ? renderQualityOptionsList(popover, options) : false;
+    if (selectionKey === lastRenderedQualitySelectionKey) {
+      return;
+    }
+    lastRenderedQualitySelectionKey = selectionKey;
 
+    const btn = document.getElementById(QUALITY_BTN_ID);
     const clickTargetIdx = findDefaultClickQualityIndex(options);
     const clickTargetOpt = clickTargetIdx >= 0 ? options[clickTargetIdx] : null;
     const clickTargetLabel = clickTargetOpt ? formatCompactPillLabel(clickTargetOpt) : "1080p";
-
-    if (!recenter && !listRebuilt && selectionKey === lastRenderedQualitySelectionKey) {
-      return;
-    }
-    const selectionChanged = selectionKey !== lastRenderedQualitySelectionKey;
-    lastRenderedQualitySelectionKey = selectionKey;
 
     const pillText = qualityState.isAd
       ? "Auto"
@@ -1294,72 +1086,60 @@
           : pillText;
       btn.setAttribute(
         "aria-label",
-        `Video quality ${ariaDesc}. Click to toggle ${clickTargetLabel}/Auto, scroll to adjust.`
+        `Video quality ${ariaDesc}. Click to toggle ${clickTargetLabel}/Auto, hover or scroll to adjust.`
       );
     }
 
-    if (!popover) return;
+    const slider = document.getElementById(QUALITY_SLIDER_ID);
+    if (!slider) return;
 
-    const hintEl = popover.querySelector(".my-yt-quality-hint");
-    if (hintEl) {
-      hintEl.textContent = `Click: ${clickTargetLabel}/Auto · Scroll`;
+    if (qualityState.isAd || options.length === 0) {
+      slider.min = "0";
+      slider.max = "1";
+      slider.step = "1";
+      slider.value = "0";
+      slider.disabled = true;
+      slider.style.setProperty("--my-yt-slider-pct", "0%");
+      return;
     }
 
-    const readout = popover.querySelector(".my-yt-quality-pop-value");
-    if (readout) {
-      if (qualityState.isAd) {
-        readout.textContent = "Ad";
-      } else if (view.mode === "auto") {
-        readout.textContent = activePlaybackShort ? `Auto · ${activePlaybackShort}` : "Auto";
-      } else if (view.option) {
-        readout.textContent = formatReadoutLabel(view.option);
-      } else {
-        readout.textContent = "Auto";
-      }
+    if (options.length === 1 && !hasAutoStop) {
+      slider.min = "0";
+      slider.max = "1";
+      slider.step = "1";
+      slider.value = "1";
+      slider.disabled = true;
+      slider.style.setProperty("--my-yt-slider-pct", "100%");
+      return;
     }
 
-    const listEl = popover.querySelector(".my-yt-quality-list");
-    const rowButtons = listEl?.querySelectorAll(".my-yt-quality-option") || [];
-    let selectedRow = null;
-    rowButtons.forEach((row) => {
-      const idx = Number(row.dataset.index);
-      const isSelected = view.mode === "manual" && idx === view.optionIndex;
-      row.classList.toggle("is-selected", isSelected);
-      if (isSelected) selectedRow = row;
-    });
+    const maxVal = hasAutoStop ? options.length : options.length - 1;
+    let sliderVal = 0;
 
-    const autoWrap = popover.querySelector(".my-yt-quality-auto-wrap");
-    const autoBtn = popover.querySelector(".my-yt-quality-auto-btn");
-    if (autoWrap && autoBtn) {
-      autoWrap.hidden = qualityState.supportsAuto === false || options.length === 0;
-      autoBtn.classList.toggle("is-selected", view.mode === "auto");
-      const autoTag = autoBtn.querySelector(".my-yt-quality-option-tag");
-      if (autoTag) {
-        autoTag.textContent = activePlaybackShort || "Smart";
-      }
-    }
-
-    const slider = popover.querySelector(".my-yt-quality-slider");
-    if (slider && options.length > 1) {
+    if (hasAutoStop) {
+      sliderVal =
+        view.mode === "manual" && view.optionIndex >= 0
+          ? options.length - view.optionIndex
+          : 0;
+    } else {
       const anchor =
         view.optionIndex >= 0
           ? view.optionIndex
           : view.anchorIndex >= 0
           ? view.anchorIndex
           : 0;
-      const sliderVal = Math.max(0, Math.min(options.length - 1, options.length - 1 - anchor));
-      if (Number(slider.value) !== sliderVal) {
-        slider.value = String(sliderVal);
-      }
-      const pct = Math.round((sliderVal / (options.length - 1)) * 100);
-      slider.style.setProperty("--my-yt-q-pct", `${pct}%`);
+      sliderVal = Math.max(0, Math.min(maxVal, options.length - 1 - anchor));
     }
 
-    if (popover.classList.contains("is-open") && (recenter || selectionChanged)) {
-      const scrollTarget =
-        selectedRow || (view.anchorIndex >= 0 ? rowButtons[view.anchorIndex] : null);
-      centerPresetItem(listEl, scrollTarget, smoothScroll && !recenter && !isDraggingQualitySlider);
+    slider.min = "0";
+    slider.max = String(maxVal);
+    slider.step = "1";
+    slider.disabled = false;
+    if (Number(slider.value) !== sliderVal) {
+      slider.value = String(sliderVal);
     }
+    const pct = maxVal > 0 ? Math.round((sliderVal / maxVal) * 100) : 0;
+    slider.style.setProperty("--my-yt-slider-pct", `${pct}%`);
   }
 
   function commitQualityPayload(payload) {
@@ -1405,7 +1185,7 @@
           expiresAt: Date.now() + QUALITY_OPTIMISTIC_TTL_MS,
         };
 
-    updateQualityUI({ smoothScroll: debounceMs > 0 });
+    updateQualityUI();
 
     clearTimeout(qualityCommitTimer);
     if (debounceMs <= 0) {
@@ -1435,15 +1215,26 @@
       return;
     }
 
+    const hasAutoStop = qualityState.supportsAuto !== false;
     const view = getEffectiveQualityView();
     let nextIndex;
 
     if (view.mode === "manual" && view.optionIndex >= 0) {
+      if (dir < 0 && view.optionIndex === options.length - 1 && hasAutoStop) {
+        applyQualityChoice("auto", QUALITY_COMMIT_DEBOUNCE_MS);
+        return;
+      }
       // options[0] is highest, options[length - 1] is lowest
       nextIndex = Math.max(0, Math.min(options.length - 1, view.optionIndex - dir));
     } else if (view.anchorIndex >= 0) {
+      if (dir < 0 && view.anchorIndex === options.length - 1 && hasAutoStop) {
+        return;
+      }
       nextIndex = Math.max(0, Math.min(options.length - 1, view.anchorIndex - dir));
     } else {
+      if (dir < 0 && hasAutoStop) {
+        return;
+      }
       nextIndex = dir > 0 ? 0 : Math.min(1, options.length - 1);
     }
 
@@ -1456,7 +1247,7 @@
 
     if (!qualityState.options || qualityState.options.length === 0) {
       requestQualityState(true);
-      qualityPopover.openNow(1200);
+      qualityControl.openNow(1200);
       return;
     }
 
@@ -1465,168 +1256,88 @@
       stepQuality(dir);
     }
 
-    qualityPopover.openNow(1200);
+    qualityControl.openNow(1200);
   }
 
-  function createQualityButton() {
-    const btn = document.createElement("button");
-    btn.id = QUALITY_BTN_ID;
-    btn.type = "button";
+  function createQualityControl() {
+    return createInlineSliderControl({
+      controlId: QUALITY_CONTROL_ID,
+      btnId: QUALITY_BTN_ID,
+      pillClass: "my-yt-quality-pill",
+      initialPillText: "Auto",
+      sliderId: QUALITY_SLIDER_ID,
+      sliderClass: "my-yt-quality-slider",
+      sliderAriaLabel: "Video quality",
+      min: 0,
+      max: 1,
+      step: 1,
+      value: 0,
+      controller: qualityControl,
+      onPillClick: () => {
+        const options = qualityState.options || [];
+        if (qualityState.isAd || options.length === 0) {
+          requestQualityState(true);
+          qualityControl.openNow(1200);
+          return;
+        }
 
-    const pill = document.createElement("span");
-    pill.className = "my-yt-quality-pill";
-    pill.textContent = "Auto";
-    btn.appendChild(pill);
+        const view = getEffectiveQualityView();
+        const targetIdx = findDefaultClickQualityIndex(options);
+        const targetOpt = targetIdx >= 0 ? options[targetIdx] : options[0];
+        const isAtTarget =
+          view.mode === "manual" &&
+          view.optionIndex === targetIdx &&
+          qualityState.supportsAuto !== false;
 
-    stopPropagationFor(btn, ["mousedown", "pointerdown", "dblclick"]);
-
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      const options = qualityState.options || [];
-      if (qualityState.isAd || options.length === 0) {
-        requestQualityState(true);
-        qualityPopover.openNow(1200);
-        if (e.detail > 0) btn.blur();
-        return;
-      }
-
-      const view = getEffectiveQualityView();
-      const targetIdx = findDefaultClickQualityIndex(options);
-      const targetOpt = targetIdx >= 0 ? options[targetIdx] : options[0];
-      const isAtTarget =
-        view.mode === "manual" &&
-        view.optionIndex === targetIdx &&
-        qualityState.supportsAuto !== false;
-
-      if (isAtTarget) {
-        applyQualityChoice("auto", 0);
-      } else {
-        selectQualityOption(targetOpt, 0);
-      }
-
-      if (e.detail > 0) btn.blur();
+        if (isAtTarget) {
+          applyQualityChoice("auto", 0);
+        } else {
+          selectQualityOption(targetOpt, 0);
+        }
+      },
+      onStartDrag: () => {
+        isDraggingQualitySlider = true;
+      },
+      onSliderInput: (slider) => {
+        const options = qualityState.options || [];
+        if (qualityState.isAd || options.length === 0) return;
+        const hasAutoStop = qualityState.supportsAuto !== false;
+        const maxVal = hasAutoStop ? options.length : options.length - 1;
+        const sliderVal = Math.max(0, Math.min(maxVal, Math.round(Number(slider.value))));
+        if (hasAutoStop && sliderVal === 0) {
+          applyQualityChoice("auto", QUALITY_COMMIT_DEBOUNCE_MS);
+          return;
+        }
+        const optIdx = hasAutoStop
+          ? options.length - sliderVal
+          : options.length - 1 - sliderVal;
+        selectQualityOption(options[optIdx], QUALITY_COMMIT_DEBOUNCE_MS);
+      },
+      onSliderChange: () => {
+        flushPendingQualityCommit();
+      },
+      onWheel: handleQualityWheel,
     });
-
-    qualityPopover.bindButtonHover(btn);
-
-    btn.addEventListener("wheel", handleQualityWheel, { passive: false });
-
-    return btn;
   }
 
-  function createQualityPopover() {
-    const popover = document.createElement("div");
-    popover.id = QUALITY_POPOVER_ID;
-    popover.setAttribute("role", "dialog");
-    popover.setAttribute("aria-label", "Video quality scroller");
-
-    stopPropagationFor(popover, ["click", "mousedown", "pointerdown", "dblclick"]);
-
-    const header = document.createElement("div");
-    header.className = "my-yt-quality-pop-header";
-
-    const title = document.createElement("span");
-    title.className = "my-yt-quality-pop-title";
-    title.textContent = "Quality";
-
-    const valueEl = document.createElement("span");
-    valueEl.className = "my-yt-quality-pop-value";
-    valueEl.textContent = "Auto";
-    header.append(title, valueEl);
-
-    const listEl = document.createElement("div");
-    listEl.className = "my-yt-quality-list";
-    listEl.setAttribute("role", "listbox");
-    listEl.setAttribute("aria-label", "Available video qualities");
-
-    const autoWrap = document.createElement("div");
-    autoWrap.className = "my-yt-quality-auto-wrap";
-
-    const autoBtn = document.createElement("button");
-    autoBtn.type = "button";
-    autoBtn.className = "my-yt-quality-option my-yt-quality-auto-btn";
-    const autoLabel = document.createElement("span");
-    autoLabel.textContent = "Auto";
-    const autoTag = document.createElement("span");
-    autoTag.className = "my-yt-quality-option-tag";
-    autoTag.textContent = "Smart";
-    autoBtn.append(autoLabel, autoTag);
-    autoBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (!qualityState.isAd) {
-        applyQualityChoice("auto", 0);
-      }
-      if (e.detail > 0) autoBtn.blur();
-    });
-    autoWrap.appendChild(autoBtn);
-
-    const sliderRow = document.createElement("div");
-    sliderRow.className = "my-yt-quality-slider-row";
-
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.className = "my-yt-quality-slider";
-    slider.min = "0";
-    slider.max = "1";
-    slider.step = "1";
-    slider.value = "1";
-    slider.setAttribute("aria-label", "Video quality slider");
-
-    const startDrag = () => {
-      isDraggingQualitySlider = true;
-      qualityPopover.openNow();
-    };
-    slider.addEventListener("pointerdown", startDrag);
-    slider.addEventListener("mousedown", startDrag);
-    slider.addEventListener("input", () => {
-      const options = qualityState.options || [];
-      if (qualityState.isAd || options.length === 0) return;
-      const sliderVal = Math.max(0, Math.min(options.length - 1, Math.round(Number(slider.value))));
-      const optIdx = options.length - 1 - sliderVal;
-      selectQualityOption(options[optIdx], QUALITY_COMMIT_DEBOUNCE_MS);
-    });
-    slider.addEventListener("change", () => {
-      flushPendingQualityCommit();
-      slider.blur();
-    });
-    sliderRow.appendChild(slider);
-
-    const hint = document.createElement("div");
-    hint.className = "my-yt-quality-hint";
-    hint.textContent = "Click: 1080p/Auto · Scroll";
-
-    popover.append(header, listEl, autoWrap, sliderRow, hint);
-
-    qualityPopover.bindPopoverHover(popover);
-
-    popover.addEventListener("wheel", handleQualityWheel, { passive: false });
-
-    return popover;
-  }
-
-  function mountQualityButton(mountTarget) {
-    const btn = createQualityButton();
-    const speedBtn = document.getElementById(SPEED_BTN_ID);
-    if (speedBtn && speedBtn.parentElement === mountTarget) {
-      speedBtn.after(btn);
+  function mountQualityControl(mountTarget) {
+    const control = createQualityControl();
+    const speedEl = document.getElementById(SPEED_CONTROL_ID);
+    if (speedEl && speedEl.parentElement === mountTarget) {
+      speedEl.after(control);
     } else {
-      mountTarget.prepend(btn);
+      mountTarget.prepend(control);
     }
   }
 
   function removeQualityControl() {
-    qualityPopover.resetState();
+    qualityControl.resetState();
     clearPendingQualityCommit();
     qualityPillWheel.reset();
     optimisticQuality = null;
     isDraggingQualitySlider = false;
-    lastRenderedQualityOptionsKey = "";
     lastRenderedQualitySelectionKey = "";
-    document.getElementById(QUALITY_BTN_ID)?.remove();
-    document.getElementById(QUALITY_POPOVER_ID)?.remove();
+    document.getElementById(QUALITY_CONTROL_ID)?.remove();
   }
 
   function ensureQualityControl() {
@@ -1643,40 +1354,29 @@
     const mountTarget = findPlayerControlsMountTarget(player);
     if (!mountTarget) return;
 
-    const existingBtn = document.getElementById(QUALITY_BTN_ID);
-    const existingPopover = document.getElementById(QUALITY_POPOVER_ID);
-    const speedBtn = document.getElementById(SPEED_BTN_ID);
+    const existingControl = document.getElementById(QUALITY_CONTROL_ID);
+    const speedEl = document.getElementById(SPEED_CONTROL_ID);
     const needsOrderFix =
-      existingBtn &&
-      speedBtn &&
-      speedBtn.parentElement === mountTarget &&
-      speedBtn.nextElementSibling !== existingBtn;
+      existingControl &&
+      speedEl &&
+      speedEl.parentElement === mountTarget &&
+      speedEl.nextElementSibling !== existingControl;
 
     let mounted = false;
 
-    if (!existingBtn || existingBtn.parentElement !== mountTarget) {
-      if (existingBtn) existingBtn.remove();
-      qualityPopover.setHoverBtn(false);
-      mountQualityButton(mountTarget);
+    if (!existingControl || existingControl.parentElement !== mountTarget) {
+      if (existingControl) existingControl.remove();
+      qualityControl.setHoverControl(false);
+      isDraggingQualitySlider = false;
+      lastRenderedQualitySelectionKey = "";
+      mountQualityControl(mountTarget);
       mounted = true;
     } else if (needsOrderFix) {
-      speedBtn.after(existingBtn);
+      speedEl.after(existingControl);
     }
 
-    if (!existingPopover || existingPopover.parentElement !== player) {
-      if (existingPopover) existingPopover.remove();
-      qualityPopover.setHoverPopover(false);
-      isDraggingQualitySlider = false;
-      lastRenderedQualityOptionsKey = "";
-      lastRenderedQualitySelectionKey = "";
-      player.appendChild(createQualityPopover());
-      mounted = true;
-    }
-
-    if (player.classList.contains("ytp-autohide") && !qualityPopover.isBusy()) {
-      qualityPopover.close();
-    } else if (existingPopover?.classList.contains("is-open")) {
-      qualityPopover.position();
+    if (player.classList.contains("ytp-autohide") && !qualityControl.isBusy()) {
+      qualityControl.close();
     }
 
     const currentVid = getVideoId() || "";
@@ -1750,10 +1450,8 @@
   const VOLUME_WHEEL_THRESHOLD = 40;
 
   const VIDEO_CLICK_EXCLUDE_SELECTOR = [
-    `#${SPEED_BTN_ID}`,
-    `#${SPEED_POPOVER_ID}`,
-    `#${QUALITY_BTN_ID}`,
-    `#${QUALITY_POPOVER_ID}`,
+    `#${SPEED_CONTROL_ID}`,
+    `#${QUALITY_CONTROL_ID}`,
     ".ytp-chrome-bottom",
     ".ytp-chrome-top",
     ".ytp-popup",
@@ -1792,10 +1490,8 @@
   ].join(", ");
 
   const VIDEO_WHEEL_EXCLUDE_SELECTOR = [
-    `#${SPEED_BTN_ID}`,
-    `#${SPEED_POPOVER_ID}`,
-    `#${QUALITY_BTN_ID}`,
-    `#${QUALITY_POPOVER_ID}`,
+    `#${SPEED_CONTROL_ID}`,
+    `#${QUALITY_CONTROL_ID}`,
     ".ytp-chrome-bottom",
     ".ytp-popup",
     ".ytp-settings-menu",
@@ -2195,8 +1891,8 @@
       return;
     }
 
-    speedPopover.close();
-    qualityPopover.close();
+    speedControl.close();
+    qualityControl.close();
 
     e.preventDefault();
     e.stopPropagation();
@@ -2383,15 +2079,15 @@
   function endSliderDrags() {
     if (isDraggingSpeedSlider) {
       isDraggingSpeedSlider = false;
-      if (!speedPopover.isBusy()) {
-        speedPopover.scheduleClose(250);
+      if (!speedControl.isBusy()) {
+        speedControl.scheduleClose(250);
       }
     }
     if (isDraggingQualitySlider) {
       isDraggingQualitySlider = false;
       flushPendingQualityCommit();
-      if (!qualityPopover.isBusy()) {
-        qualityPopover.scheduleClose(250);
+      if (!qualityControl.isBusy()) {
+        qualityControl.scheduleClose(250);
       }
     }
   }
@@ -2403,24 +2099,20 @@
     clearPendingSingleClick();
     pointerDownMeta = null;
   });
-  window.addEventListener("resize", () => {
-    speedPopover.position();
-    qualityPopover.position();
-  });
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      speedPopover.close();
-      qualityPopover.close();
+      speedControl.close();
+      qualityControl.close();
     }
   });
 
   document.addEventListener("click", (e) => {
-    if (!e.target?.closest?.(`#${SPEED_BTN_ID}, #${SPEED_POPOVER_ID}`)) {
-      speedPopover.close();
+    if (!e.target?.closest?.(`#${SPEED_CONTROL_ID}`)) {
+      speedControl.close();
     }
-    if (!e.target?.closest?.(`#${QUALITY_BTN_ID}, #${QUALITY_POPOVER_ID}`)) {
-      qualityPopover.close();
+    if (!e.target?.closest?.(`#${QUALITY_CONTROL_ID}`)) {
+      qualityControl.close();
     }
   });
 

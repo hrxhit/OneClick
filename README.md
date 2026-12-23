@@ -58,7 +58,16 @@ Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Sp
 
 ## Install in 60 Seconds
 
-Works in Chrome, Brave, Edge, and Arc:
+### Linux (1-Command Auto Install)
+Automatically installs **OneClick** in **Chrome**, **Brave**, **Chromium**, **Vivaldi**, and **Edge**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash
+```
+
+Restart your browser once after running, then open YouTube. *(Uninstall anytime with `curl -fsSL https://raw.githubusercontent.com/hrxhit/OneClick/main/install.sh | bash -s -- --uninstall`)*
+
+### Windows & macOS (Manual — Chrome, Brave, Edge, Arc)
 
 <p align="center">
   <img src="assets/setup-preview.png" alt="OneClick 60-Second Setup and Feature Toggles" width="100%" />

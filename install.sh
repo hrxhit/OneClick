@@ -87,9 +87,10 @@ clear_external_blocklist() {
   [ -d "$user_data_dir" ] || return 0
 
   local is_running=0
+  local pid=""
   local lock_path="${user_data_dir}/SingletonLock"
   if [ -L "$lock_path" ]; then
-    local lock_target pid
+    local lock_target
     lock_target="$(readlink "$lock_path" 2>/dev/null || true)"
     pid="${lock_target##*-}"
     if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
@@ -97,12 +98,58 @@ clear_external_blocklist() {
     fi
   fi
 
-  local status
-  status="$(python3 - "$user_data_dir" "$ext_id" "$is_running" <<'PY'
+  local has_block
+  has_block="$(python3 - "$user_data_dir" "$ext_id" <<'PY'
+import glob, json, os, sys
+udir, ext_id = sys.argv[1], sys.argv[2]
+for p in glob.glob(os.path.join(udir, "*", "Preferences")):
+    try:
+        data = json.load(open(p, "r", encoding="utf-8"))
+    except Exception:
+        continue
+    uninst = data.get("extensions", {}).get("external_uninstalls")
+    if isinstance(uninst, list) and ext_id in uninst:
+        print("1")
+        raise SystemExit(0)
+print("0")
+PY
+)"
+
+  [ "$has_block" = "1" ] || return 0
+
+  if [ "$is_running" = "1" ]; then
+    local closed=0
+    if [ -t 1 ] && [ -r /dev/tty ]; then
+      local reply=""
+      printf "\n%s previously had OneClick removed, so it must close once to clear that block.\n" "$label" > /dev/tty
+      printf "Close %s gracefully now and finish installing? [Y/n]: " "$label" > /dev/tty
+      read -r reply < /dev/tty || reply="n"
+      case "${reply:-y}" in
+        [Yy]|[Yy][Ee][Ss]|"")
+          kill -TERM "$pid" 2>/dev/null || true
+          for _ in $(seq 1 30); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+              sleep 0.3
+              closed=1
+              break
+            fi
+            sleep 0.2
+          done
+          ;;
+      esac
+    fi
+
+    if [ "$closed" = "0" ]; then
+      WARNINGS+=("${label}: you previously removed OneClick inside the browser, so it won't auto-reinstall while ${label} is open. Close ${label} completely and re-run this command once.")
+      return 0
+    fi
+  fi
+
+  local cleared
+  cleared="$(python3 - "$user_data_dir" "$ext_id" <<'PY'
 import glob, json, os, sys
 
-udir, ext_id, is_running = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
-found_blocked = False
+udir, ext_id = sys.argv[1], sys.argv[2]
 cleared = False
 
 for p in glob.glob(os.path.join(udir, "*", "Preferences")):
@@ -111,29 +158,28 @@ for p in glob.glob(os.path.join(udir, "*", "Preferences")):
             data = json.load(f)
     except Exception:
         continue
-    uninst = data.get("extensions", {}).get("external_uninstalls")
+    changed = False
+    exts = data.get("extensions", {})
+    uninst = exts.get("external_uninstalls")
     if isinstance(uninst, list) and ext_id in uninst:
-        found_blocked = True
-        if not is_running:
-            data["extensions"]["external_uninstalls"] = [x for x in uninst if x != ext_id]
-            tmp = p + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(data, f, separators=(",", ":"))
-            os.replace(tmp, p)
-            cleared = True
+        exts["external_uninstalls"] = [x for x in uninst if x != ext_id]
+        changed = True
+    settings = exts.get("settings")
+    if isinstance(settings, dict) and settings.get(ext_id) == {}:
+        del settings[ext_id]
+        changed = True
+    if changed:
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, separators=(",", ":"))
+        os.replace(tmp, p)
+        cleared = True
 
-if found_blocked and is_running:
-    print("RUNNING_BLOCKED")
-elif cleared:
-    print("CLEARED")
-else:
-    print("OK")
+print("1" if cleared else "0")
 PY
 )"
 
-  if [ "$status" = "RUNNING_BLOCKED" ]; then
-    WARNINGS+=("${label}: you previously removed OneClick inside the browser, so it won't auto-reinstall while ${label} is open. Close ${label} completely and re-run this command once to clear that block.")
-  elif [ "$status" = "CLEARED" ]; then
+  if [ "$cleared" = "1" ]; then
     CLEARED_NOTES+=("${label} (cleared previous manual uninstall block)")
   fi
 }

@@ -80,9 +80,67 @@ write_json() {
   fi
 }
 
+clear_external_blocklist() {
+  local user_data_dir="$1"
+  local ext_id="$2"
+  local label="$3"
+  [ -d "$user_data_dir" ] || return 0
+
+  local is_running=0
+  local lock_path="${user_data_dir}/SingletonLock"
+  if [ -L "$lock_path" ]; then
+    local lock_target pid
+    lock_target="$(readlink "$lock_path" 2>/dev/null || true)"
+    pid="${lock_target##*-}"
+    if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+      is_running=1
+    fi
+  fi
+
+  local status
+  status="$(python3 - "$user_data_dir" "$ext_id" "$is_running" <<'PY'
+import glob, json, os, sys
+
+udir, ext_id, is_running = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+found_blocked = False
+cleared = False
+
+for p in glob.glob(os.path.join(udir, "*", "Preferences")):
+    try:
+        with open(p, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        continue
+    uninst = data.get("extensions", {}).get("external_uninstalls")
+    if isinstance(uninst, list) and ext_id in uninst:
+        found_blocked = True
+        if not is_running:
+            data["extensions"]["external_uninstalls"] = [x for x in uninst if x != ext_id]
+            tmp = p + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, separators=(",", ":"))
+            os.replace(tmp, p)
+            cleared = True
+
+if found_blocked and is_running:
+    print("RUNNING_BLOCKED")
+elif cleared:
+    print("CLEARED")
+else:
+    print("OK")
+PY
+)"
+
+  if [ "$status" = "RUNNING_BLOCKED" ]; then
+    WARNINGS+=("${label}: you previously removed OneClick inside the browser, so it won't auto-reinstall while ${label} is open. Close ${label} completely and re-run this command once to clear that block.")
+  elif [ "$status" = "CLEARED" ]; then
+    CLEARED_NOTES+=("${label} (cleared previous manual uninstall block)")
+  fi
+}
+
 install_user_browser() {
   local label="$1"
-  local ext_dir="$2"
+  local user_data_dir="$2"
   local crx_dest="$3"
   local src_crx="$4"
   local ext_id="$5"
@@ -91,7 +149,8 @@ install_user_browser() {
   mkdir -p "$(dirname "$crx_dest")"
   cp -f "$src_crx" "$crx_dest"
   chmod 644 "$crx_dest"
-  write_json "${ext_dir}/${ext_id}.json" "$crx_dest" "$version" 0
+  write_json "${user_data_dir}/External Extensions/${ext_id}.json" "$crx_dest" "$version" 0
+  clear_external_blocklist "$user_data_dir" "$ext_id" "$label"
   INSTALLED+=("$label")
 }
 
@@ -218,11 +277,13 @@ VERSION="${META##* }"
 USER_CRX="${HOME}/.local/share/oneclick/oneclick.crx"
 INSTALLED=()
 FAILED=()
+WARNINGS=()
+CLEARED_NOTES=()
 
 # Brave (native .deb/.rpm)
 if [ -d "$HOME/.config/BraveSoftware/Brave-Browser" ] || { command -v brave-browser >/dev/null 2>&1 && [ "$(command -v brave-browser)" != "/snap/bin/brave-browser" ]; } || { command -v brave >/dev/null 2>&1 && [ "$(command -v brave)" != "/snap/bin/brave" ]; }; then
   install_user_browser "Brave" \
-    "$HOME/.config/BraveSoftware/Brave-Browser/External Extensions" \
+    "$HOME/.config/BraveSoftware/Brave-Browser" \
     "$USER_CRX" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
@@ -230,7 +291,7 @@ fi
 if [ -d "$HOME/snap/brave/current/.config/BraveSoftware/Brave-Browser" ] || (command -v snap >/dev/null 2>&1 && snap list brave >/dev/null 2>&1); then
   SNAP_BRAVE_DIR="$HOME/snap/brave/current/.config/BraveSoftware/Brave-Browser"
   install_user_browser "Brave (Snap)" \
-    "${SNAP_BRAVE_DIR}/External Extensions" \
+    "$SNAP_BRAVE_DIR" \
     "${SNAP_BRAVE_DIR}/OneClick/oneclick.crx" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
@@ -238,14 +299,14 @@ fi
 if [ -d "$HOME/.var/app/com.brave.Browser" ] || (command -v flatpak >/dev/null 2>&1 && flatpak info com.brave.Browser >/dev/null 2>&1); then
   FP_BRAVE_DIR="$HOME/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"
   install_user_browser "Brave (Flatpak)" \
-    "${FP_BRAVE_DIR}/External Extensions" \
+    "$FP_BRAVE_DIR" \
     "${FP_BRAVE_DIR}/OneClick/oneclick.crx" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
 # Chromium (native)
 if [ -d "$HOME/.config/chromium" ] || { command -v chromium >/dev/null 2>&1 && [ "$(command -v chromium)" != "/snap/bin/chromium" ]; } || { command -v chromium-browser >/dev/null 2>&1 && [ "$(command -v chromium-browser)" != "/snap/bin/chromium" ]; }; then
   install_user_browser "Chromium" \
-    "$HOME/.config/chromium/External Extensions" \
+    "$HOME/.config/chromium" \
     "$USER_CRX" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
@@ -253,7 +314,7 @@ fi
 if [ -d "$HOME/snap/chromium/current/.config/chromium" ] || (command -v snap >/dev/null 2>&1 && snap list chromium >/dev/null 2>&1); then
   SNAP_CHROMIUM_DIR="$HOME/snap/chromium/current/.config/chromium"
   install_user_browser "Chromium (Snap)" \
-    "${SNAP_CHROMIUM_DIR}/External Extensions" \
+    "$SNAP_CHROMIUM_DIR" \
     "${SNAP_CHROMIUM_DIR}/OneClick/oneclick.crx" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
@@ -261,14 +322,14 @@ fi
 if [ -d "$HOME/.var/app/org.chromium.Chromium" ] || (command -v flatpak >/dev/null 2>&1 && flatpak info org.chromium.Chromium >/dev/null 2>&1); then
   FP_CHROMIUM_DIR="$HOME/.var/app/org.chromium.Chromium/config/chromium"
   install_user_browser "Chromium (Flatpak)" \
-    "${FP_CHROMIUM_DIR}/External Extensions" \
+    "$FP_CHROMIUM_DIR" \
     "${FP_CHROMIUM_DIR}/OneClick/oneclick.crx" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
 # Vivaldi
 if [ -d "$HOME/.config/vivaldi" ] || command -v vivaldi >/dev/null 2>&1; then
   install_user_browser "Vivaldi" \
-    "$HOME/.config/vivaldi/External Extensions" \
+    "$HOME/.config/vivaldi" \
     "$USER_CRX" "$CRX_TMP" "$EXT_ID" "$VERSION"
 fi
 
@@ -291,10 +352,12 @@ if [ "$NEED_SYS_CRX" = "1" ]; then
   if run_sudo mkdir -p /usr/local/share/oneclick && run_sudo cp -f "$CRX_TMP" "$SYS_CRX" && run_sudo chmod 644 "$SYS_CRX"; then
     if [ "$HAS_CHROME" = "1" ]; then
       write_json "/usr/share/google-chrome/extensions/${EXT_ID}.json" "$SYS_CRX" "$VERSION" 1
+      clear_external_blocklist "$HOME/.config/google-chrome" "$EXT_ID" "Google Chrome"
       INSTALLED+=("Google Chrome")
     fi
     if [ "$HAS_EDGE" = "1" ]; then
       write_json "/usr/share/microsoft-edge/extensions/${EXT_ID}.json" "$SYS_CRX" "$VERSION" 1
+      clear_external_blocklist "$HOME/.config/microsoft-edge" "$EXT_ID" "Microsoft Edge"
       INSTALLED+=("Microsoft Edge")
     fi
   else
@@ -313,8 +376,21 @@ if [ "${#INSTALLED[@]}" -gt 0 ]; then
   for b in "${INSTALLED[@]}"; do
     echo "  - $b"
   done
-  echo ""
-  echo "Next: Restart your browser (close all windows and reopen), then open YouTube."
+  if [ "${#CLEARED_NOTES[@]}" -gt 0 ]; then
+    echo ""
+    for n in "${CLEARED_NOTES[@]}"; do
+      echo "  * $n"
+    done
+  fi
+  if [ "${#WARNINGS[@]}" -gt 0 ]; then
+    echo ""
+    for w in "${WARNINGS[@]}"; do
+      echo "WARNING: $w"
+    done
+  else
+    echo ""
+    echo "Next: Restart your browser (close all windows and reopen), then open YouTube."
+  fi
 else
   echo "No supported browser found (checked Google Chrome, Brave, Chromium, Vivaldi, Edge)." >&2
   exit 1

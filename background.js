@@ -2,6 +2,7 @@
   "use strict";
 
   const UPDATES_XML_URL = "https://raw.githubusercontent.com/hrxhit/OneClick/main/updates.xml";
+  const PACKAGED_ID = "oopcmienlimnnkibmeekmlgcpklnjgbe";
   const ALARM_NAME = "oneclick-update-check";
   const CHECK_INTERVAL_MINUTES = 360;
   const BADGE_GREEN = "#30d158";
@@ -89,8 +90,13 @@
     if (inflightCheck) return inflightCheck;
 
     inflightCheck = (async () => {
-      const currentVersion = chrome.runtime.getManifest()?.version || "";
-      if (!currentVersion) {
+      const manifest = chrome.runtime.getManifest?.();
+      const currentVersion = manifest?.version || "";
+      // Packaged CRX installs (Linux CLI) auto-update silently via updates.xml.
+      const isPackagedCrx =
+        chrome.runtime.id === PACKAGED_ID || Boolean(manifest?.key);
+      if (!currentVersion || isPackagedCrx) {
+        await applyToolbarState(false, null);
         return { updateAvailable: false, latestVersion: null };
       }
 

@@ -87,7 +87,8 @@ Restart your browser once after running, then open YouTube. Future releases auto
 <details>
 <summary><strong>The buttons didn't appear right after installing — why?</strong></summary>
 
-Refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects newly installed extensions into tabs loaded or refreshed after installation.
+- **Manual ZIP:** Refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects newly installed extensions into tabs loaded or refreshed after installation.
+- **Linux 1-Command Installer:** Fully quit your browser (`Ctrl+Q`, not just closing windows) and reopen it. If Chrome/Brave Safety Check shows *"can't verify where this extension comes from"*, click **`⋮ → Keep`**. Still stuck? Run `curl -sL hrxhit.github.io/oneclick | bash -s -- --doctor`.
 
 </details>
 

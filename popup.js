@@ -25,36 +25,55 @@
     return document.getElementById(id);
   }
 
+  function syncRowState(inputEl, isChecked) {
+    if (!inputEl) return;
+    inputEl.checked = isChecked;
+    inputEl.closest(".row")?.classList.toggle("is-on", isChecked);
+  }
+
   function applyToUI(settings) {
     for (const { key, id } of TOGGLE_FIELDS) {
-      const el = getToggleElement(id);
-      if (el) el.checked = settings[key] !== false;
+      syncRowState(getToggleElement(id), settings[key] !== false);
     }
   }
 
   function saveSetting(key, value) {
-    chrome.storage.local.set({ [key]: value });
-  }
-
-  chrome.storage.local.get(DEFAULTS, (items) => {
-    applyToUI({ ...DEFAULTS, ...items });
-  });
-
-  for (const { key, id } of TOGGLE_FIELDS) {
-    const el = getToggleElement(id);
-    if (el) {
-      el.addEventListener("change", () => {
-        saveSetting(key, el.checked);
-      });
+    if (chrome?.storage?.local) {
+      chrome.storage.local.set({ [key]: value });
     }
   }
 
-  chrome.storage.onChanged.addListener((changes, areaName) => {
+  document.body.classList.add("is-initializing");
+
+  if (chrome?.storage?.local) {
+    chrome.storage.local.get(DEFAULTS, (items) => {
+      applyToUI({ ...DEFAULTS, ...items });
+      requestAnimationFrame(() => {
+        document.body.classList.remove("is-initializing");
+      });
+    });
+  } else {
+    applyToUI(DEFAULTS);
+    requestAnimationFrame(() => {
+      document.body.classList.remove("is-initializing");
+    });
+  }
+
+  for (const { key, id } of TOGGLE_FIELDS) {
+    const el = getToggleElement(id);
+    if (!el) continue;
+
+    el.addEventListener("change", () => {
+      syncRowState(el, el.checked);
+      saveSetting(key, el.checked);
+    });
+  }
+
+  chrome?.storage?.onChanged?.addListener((changes, areaName) => {
     if (areaName !== "local") return;
     for (const { key, id } of TOGGLE_FIELDS) {
       if (changes[key]) {
-        const el = getToggleElement(id);
-        if (el) el.checked = changes[key].newValue !== false;
+        syncRowState(getToggleElement(id), changes[key].newValue !== false);
       }
     }
   });

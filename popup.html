@@ -9,107 +9,88 @@
 <body>
   <main class="popup">
     <header class="header">
-      <div class="title-group">
-        <img class="brand-icon" src="icons/icon48.png" alt="" width="20" height="20" />
-        <h1>OneClick</h1>
-      </div>
+      <h1>OneClick</h1>
       <span class="version" id="ext-version">v2.4.0</span>
     </header>
 
-    <section class="card" aria-label="Button visibility controls">
-      <label class="row" for="toggle-transcript">
-        <div class="row-copy">
-          <span class="row-title">📜 Transcript Button</span>
-          <span class="row-desc">Show copy transcript button below videos</span>
-        </div>
+    <section class="list" aria-label="Extension features">
+      <label class="row is-on" for="toggle-transcript" style="--i: 0;">
+        <span class="row-copy">
+          <span class="row-title">Transcript</span>
+          <span class="row-desc">One-click timestamped copy</span>
+        </span>
         <span class="switch">
           <input id="toggle-transcript" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
 
-      <div class="divider" aria-hidden="true"></div>
-
-      <label class="row" for="toggle-speed">
-        <div class="row-copy">
-          <span class="row-title">⚡ Speed Controller</span>
-          <span class="row-desc">Show 1.5x pill &amp; scroll scroller in player</span>
-        </div>
+      <label class="row is-on" for="toggle-speed" style="--i: 1;">
+        <span class="row-copy">
+          <span class="row-title">Speed Pill</span>
+          <span class="row-desc">1.5x toggle &amp; scroll (0.25x–4x)</span>
+        </span>
         <span class="switch">
           <input id="toggle-speed" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
 
-      <div class="divider" aria-hidden="true"></div>
-
-      <label class="row" for="toggle-quality">
-        <div class="row-copy">
-          <span class="row-title">🎬 Quality Controller</span>
-          <span class="row-desc">Show quality pill &amp; scroll scroller in player</span>
-        </div>
+      <label class="row is-on" for="toggle-quality" style="--i: 2;">
+        <span class="row-copy">
+          <span class="row-title">Quality Pill</span>
+          <span class="row-desc">Scroll to switch resolution</span>
+        </span>
         <span class="switch">
           <input id="toggle-quality" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
 
-      <div class="divider" aria-hidden="true"></div>
-
-      <label class="row" for="toggle-volume-glider">
-        <div class="row-copy">
-          <span class="row-title">🎚️ Top-Right Volume Glider</span>
-          <span class="row-desc">Show floating volume glider in top-right of video</span>
-        </div>
+      <label class="row is-on" for="toggle-volume-glider" style="--i: 3;">
+        <span class="row-copy">
+          <span class="row-title">Volume Glider</span>
+          <span class="row-desc">Top-right floating slider</span>
+        </span>
         <span class="switch">
           <input id="toggle-volume-glider" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
 
-      <div class="divider" aria-hidden="true"></div>
-
-      <label class="row" for="toggle-video-zones">
-        <div class="row-copy">
-          <span class="row-title">⏯️ 3-Zone Video Gestures</span>
-          <span class="row-desc">Click to pause · Double-click -5s / Fullscreen / +5s</span>
-        </div>
+      <label class="row is-on" for="toggle-video-zones" style="--i: 4;">
+        <span class="row-copy">
+          <span class="row-title">3-Zone Click</span>
+          <span class="row-desc">Pause · -5s / Fullscreen / +5s</span>
+        </span>
         <span class="switch">
           <input id="toggle-video-zones" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
 
-      <div class="divider" aria-hidden="true"></div>
-
-      <label class="row" for="toggle-video-scroll-speed">
-        <div class="row-copy">
-          <span class="row-title">🖱️ Video-Area Scroll Speed</span>
-          <span class="row-desc">Scroll on playing video to adjust speed (0.25x–4x)</span>
-        </div>
+      <label class="row is-on" for="toggle-video-scroll-speed" style="--i: 5;">
+        <span class="row-copy">
+          <span class="row-title">Scroll Speed</span>
+          <span class="row-desc">Wheel on playing video</span>
+        </span>
         <span class="switch">
           <input id="toggle-video-scroll-speed" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
 
-      <div class="divider" aria-hidden="true"></div>
-
-      <label class="row" for="toggle-video-scroll-volume">
-        <div class="row-copy">
-          <span class="row-title">🔊 Alt + Scroll Volume</span>
-          <span class="row-desc">Hold Alt &amp; scroll on video to adjust volume (0%–100%)</span>
-        </div>
+      <label class="row is-on" for="toggle-video-scroll-volume" style="--i: 6;">
+        <span class="row-copy">
+          <span class="row-title">Alt + Scroll</span>
+          <span class="row-desc">Hold Alt + wheel for volume</span>
+        </span>
         <span class="switch">
           <input id="toggle-video-scroll-volume" type="checkbox" role="switch" checked />
           <span class="slider"></span>
         </span>
       </label>
     </section>
-
-    <footer class="footer">
-      <span>Applies live on open YouTube tabs · 100% local</span>
-    </footer>
   </main>
   <script src="popup.js"></script>
 </body>

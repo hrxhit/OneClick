@@ -44,6 +44,10 @@
 ### 4. External Seek Buttons (`-5s` & `+10s`)
 - **One-click rewind & forward pills:** Clean **`-5s`** and **`+10s`** buttons sit right beside the player's timestamp pill in the bottom-left control bar (matching YouTube's frosted-pill player styling), triggering crisp seek jumps with an on-screen indicator.
 
+<p align="center">
+  <img src="assets/seek-preview.png" alt="OneClick External Seek Controls Preview" width="100%" />
+</p>
+
 ### 5. Top-Right Volume Glider & 3-Zone Gestures
 - **Top-Right Volume Glider (`0%` – `100%`):** Move your cursor inside the player to reveal a compact frosted pill (`100%`) in the top-right corner — hover to smoothly expand its inline slider, click the speaker icon to mute/unmute, or scroll directly on it. Automatically adapts in fullscreen, avoids YouTube's top-right buttons, hides on ads/miniplayer, and fast-hides when your cursor stops moving.
 - **Single-click anywhere:** Click once on the Left, Middle, or Right third of the video canvas to toggle Play / Pause cleanly without intercepting other YouTube extensions' overlays.

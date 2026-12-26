@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>
+  <!-- highlight: -5s / +10s seek buttons -->
   <app appid='oopcmienlimnnkibmeekmlgcpklnjgbe'>
-    <updatecheck codebase='https://github.com/hrxhit/OneClick/releases/latest/download/oneclick.crx' version='2.4.0' />
+    <updatecheck codebase='https://github.com/hrxhit/OneClick/releases/latest/download/oneclick.crx' version='2.5.1' />
   </app>
 </gupdate>

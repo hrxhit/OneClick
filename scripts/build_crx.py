@@ -110,11 +110,14 @@ def sign_crx3(zip_bytes: bytes, pem_path: pathlib.Path) -> tuple[bytes, str]:
     return crx, ext_id
 
 
-def write_updates_xml(xml_path: pathlib.Path, ext_id: str, version: str) -> None:
+def write_updates_xml(xml_path: pathlib.Path, ext_id: str, version: str, highlight: str = "") -> None:
     crx_url = f"https://github.com/{REPO}/releases/latest/download/oneclick.crx"
+    safe_highlight = " ".join(highlight.replace("--", "-").split())
+    highlight_line = f"  <!-- highlight: {safe_highlight} -->\n" if safe_highlight else ""
     xml = (
         "<?xml version='1.0' encoding='UTF-8'?>\n"
         "<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>\n"
+        f"{highlight_line}"
         f"  <app appid='{ext_id}'>\n"
         f"    <updatecheck codebase='{crx_url}' version='{version}' />\n"
         "  </app>\n"
@@ -130,6 +133,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build OneClick CRX3 and updates.xml.")
     parser.add_argument("--key", type=pathlib.Path, default=default_key, help="Path to RSA PEM key")
     parser.add_argument("--out-dir", type=pathlib.Path, default=repo_root / "dist", help="Output directory")
+    parser.add_argument("--highlight", default="", help="Short main-feature highlight written into updates.xml")
     parser.add_argument("--webstore-zip", action="store_true", help="Also write a Web Store ZIP without update_url")
     args = parser.parse_args()
 
@@ -146,7 +150,7 @@ def main() -> int:
     os.chmod(crx_path, 0o644)
 
     updates_path = repo_root / "updates.xml"
-    write_updates_xml(updates_path, ext_id, version)
+    write_updates_xml(updates_path, ext_id, version, args.highlight)
 
     print(f"Version:      {version}")
     print(f"Extension ID: {ext_id}")

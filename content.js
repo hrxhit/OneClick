@@ -8,6 +8,7 @@
     showTranscriptButton: true,
     showSpeedControl: true,
     showQualityControl: true,
+    showSeekControls: true,
     showVolumeControl: true,
     enableVideoZoneGestures: true,
     enableVideoScrollSpeed: true,
@@ -403,6 +404,13 @@
   const QUALITY_CONTROL_ID = "my-yt-quality-control";
   const QUALITY_BTN_ID = "my-yt-quality-btn";
   const QUALITY_SLIDER_ID = "my-yt-quality-slider";
+  const SEEK_CONTROL_ID = "my-yt-seek-control";
+  const SEEK_BACK_BTN_ID = "my-yt-seek-back-btn";
+  const SEEK_FWD_BTN_ID = "my-yt-seek-fwd-btn";
+  const SEEK_BACK_SECONDS = -5;
+  const SEEK_FWD_SECONDS = 10;
+  const SEEK_LEFT_PATHS = ["M11 17l-5-5 5-5", "M18 17l-5-5 5-5"];
+  const SEEK_RIGHT_PATHS = ["M13 17l5-5-5-5", "M6 17l5-5-5-5"];
   const VOLUME_GLIDER_ID = "my-yt-volume-glider";
   const VOLUME_SLIDER_ID = "my-yt-volume-slider";
 
@@ -1614,6 +1622,7 @@
   const VIDEO_CLICK_EXCLUDE_SELECTOR = [
     `#${SPEED_CONTROL_ID}`,
     `#${QUALITY_CONTROL_ID}`,
+    `#${SEEK_CONTROL_ID}`,
     `#${VOLUME_GLIDER_ID}`,
     ".ytp-chrome-bottom",
     ".ytp-chrome-top",
@@ -1662,6 +1671,7 @@
   const VIDEO_WHEEL_EXCLUDE_SELECTOR = [
     `#${SPEED_CONTROL_ID}`,
     `#${QUALITY_CONTROL_ID}`,
+    `#${SEEK_CONTROL_ID}`,
     `#${VOLUME_GLIDER_ID}`,
     ".ytp-chrome-bottom",
     ".ytp-chrome-top",
@@ -1764,10 +1774,7 @@
     const badge = document.createElement("div");
     badge.className = `my-yt-osd-seek my-yt-osd-seek-${side}`;
 
-    const paths =
-      side === "left"
-        ? ["M11 17l-5-5 5-5", "M18 17l-5-5 5-5"]
-        : ["M13 17l5-5-5-5", "M6 17l5-5-5-5"];
+    const paths = side === "left" ? SEEK_LEFT_PATHS : SEEK_RIGHT_PATHS;
     const icon = createSvgIcon("0 0 24 24", paths, {
       stroke: "currentColor",
       strokeWidth: 2.3,
@@ -2114,6 +2121,144 @@
     window.dispatchEvent(
       new CustomEvent("YT_PLAYER_VOLUME_STEP", { detail: { dir, step, source } })
     );
+  }
+
+  // =========================================================
+  // 11B. PLAYER LEFT-BAR SEEK BUTTONS (-5s / +10s)
+  // =========================================================
+  const SEEK_BUTTON_SPECS = [
+    {
+      id: SEEK_BACK_BTN_ID,
+      delta: SEEK_BACK_SECONDS,
+      label: "-5s",
+      ariaLabel: "Seek backward 5 seconds",
+      paths: SEEK_LEFT_PATHS,
+      iconFirst: true,
+    },
+    {
+      id: SEEK_FWD_BTN_ID,
+      delta: SEEK_FWD_SECONDS,
+      label: "+10s",
+      ariaLabel: "Seek forward 10 seconds",
+      paths: SEEK_RIGHT_PATHS,
+      iconFirst: false,
+    },
+  ];
+
+  function createSeekButton({ id, delta, label, ariaLabel, paths, iconFirst }) {
+    const btn = document.createElement("button");
+    btn.id = id;
+    btn.type = "button";
+    btn.className = "my-yt-seek-btn";
+    btn.setAttribute("aria-label", ariaLabel);
+    btn.title = ariaLabel;
+
+    const icon = createSvgIcon("0 0 24 24", paths, {
+      stroke: "currentColor",
+      strokeWidth: 2.4,
+    });
+    icon.classList.add("my-yt-seek-btn-icon");
+
+    const text = document.createElement("span");
+    text.textContent = label;
+
+    if (iconFirst) {
+      btn.append(icon, text);
+    } else {
+      btn.append(text, icon);
+    }
+
+    stopPropagationFor(btn, ["mousedown", "pointerdown", "dblclick"]);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      seekPlayerBy(getMoviePlayer(), delta);
+      if (e.detail > 0) btn.blur();
+    });
+
+    return btn;
+  }
+
+  function createSeekControl() {
+    const control = document.createElement("div");
+    control.id = SEEK_CONTROL_ID;
+    control.className = "my-yt-seek-control";
+    control.setAttribute("role", "group");
+    control.setAttribute("aria-label", "Seek controls");
+    stopPropagationFor(control, ["mousedown", "pointerdown", "dblclick"]);
+
+    for (const spec of SEEK_BUTTON_SPECS) {
+      control.appendChild(createSeekButton(spec));
+    }
+    return control;
+  }
+
+  function findLeftSeekAnchor(player) {
+    const leftControls = player?.querySelector(".ytp-left-controls");
+    if (!leftControls) return null;
+    const rect = leftControls.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    if (getComputedStyle(leftControls).display === "none") return null;
+
+    const timeDisplay = leftControls.querySelector(":scope > .ytp-time-display");
+    const chapterEl = leftControls.querySelector(":scope > .ytp-chapter-container");
+    return { leftControls, timeDisplay, chapterEl };
+  }
+
+  function mountSeekControl(control, { leftControls, timeDisplay, chapterEl }) {
+    if (timeDisplay) {
+      if (timeDisplay.nextElementSibling !== control) {
+        timeDisplay.after(control);
+      }
+      return;
+    }
+    if (chapterEl) {
+      if (chapterEl.previousElementSibling !== control) {
+        chapterEl.before(control);
+      }
+      return;
+    }
+    if (control.parentElement !== leftControls) {
+      leftControls.appendChild(control);
+    }
+  }
+
+  function maybeRemoveOsdLayer() {
+    const needsOsd =
+      isPlayerPage() &&
+      (featureSettings.showSeekControls ||
+        featureSettings.enableVideoZoneGestures ||
+        featureSettings.enableVideoScrollSpeed ||
+        featureSettings.enableVideoScrollVolume);
+    if (!needsOsd) {
+      clearOsdTimersAndHide();
+      document.getElementById(OSD_LAYER_ID)?.remove();
+    }
+  }
+
+  function removeSeekControl() {
+    document.getElementById(SEEK_CONTROL_ID)?.remove();
+    maybeRemoveOsdLayer();
+  }
+
+  function ensureSeekControl() {
+    if (!featureSettings.showSeekControls || !isPlayerPage()) {
+      removeSeekControl();
+      return;
+    }
+
+    const player = getMoviePlayer();
+    if (!player) return;
+
+    const anchor = findLeftSeekAnchor(player);
+    if (!anchor) return;
+
+    let control = document.getElementById(SEEK_CONTROL_ID);
+    if (!control || control.parentElement !== anchor.leftControls) {
+      control?.remove();
+      control = createSeekControl();
+    }
+    mountSeekControl(control, anchor);
   }
 
   // =========================================================
@@ -2647,7 +2792,7 @@
   function removeVideoGestures() {
     resetVideoGestureState();
     unbindGesturePlayer();
-    document.getElementById(OSD_LAYER_ID)?.remove();
+    maybeRemoveOsdLayer();
   }
 
   function ensureVideoGestures() {
@@ -2764,6 +2909,7 @@
     injectButton();
     ensureSpeedControl();
     ensureQualityControl();
+    ensureSeekControl();
     ensureVolumeGlider();
     ensureVideoGestures();
   }
@@ -2819,7 +2965,7 @@
     if (!el) return true;
     return Boolean(
       el.closest(
-        `#${OSD_LAYER_ID}, #${VOLUME_GLIDER_ID}, #${SPEED_CONTROL_ID}, #${QUALITY_CONTROL_ID}, #${BUTTON_ID}, .ytp-caption-window-container, .ytp-tooltip, yt-live-chat-app`
+        `#${OSD_LAYER_ID}, #${VOLUME_GLIDER_ID}, #${SPEED_CONTROL_ID}, #${QUALITY_CONTROL_ID}, #${SEEK_CONTROL_ID}, #${BUTTON_ID}, .ytp-caption-window-container, .ytp-tooltip, yt-live-chat-app`
       )
     );
   }

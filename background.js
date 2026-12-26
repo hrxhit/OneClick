@@ -26,9 +26,13 @@
     return false;
   }
 
-  function parseRemoteVersion(xml) {
-    const match = xml.match(/<updatecheck\b[^>]*\bversion\s*=\s*(['"])([^'"]+)\1/i);
-    return match ? match[2].trim() : null;
+  function parseRemoteUpdate(xml) {
+    const versionMatch = xml.match(/<updatecheck\b[^>]*\bversion\s*=\s*(['"])([^'"]+)\1/i);
+    const highlightMatch = xml.match(/<!--\s*highlight:\s*(.+?)\s*-->/i);
+    return {
+      latestVersion: versionMatch ? versionMatch[2].trim() : null,
+      highlight: highlightMatch ? highlightMatch[1].trim() : null,
+    };
   }
 
   async function buildIconWithDot(size) {
@@ -60,7 +64,7 @@
     return ctx.getImageData(0, 0, size, size);
   }
 
-  async function applyToolbarState(updateAvailable, remoteVersion) {
+  async function applyToolbarState(updateAvailable, remoteVersion, highlight = null) {
     if (!chrome?.action) return;
 
     if (!updateAvailable) {
@@ -70,9 +74,10 @@
       return;
     }
 
-    await chrome.action.setTitle({
-      title: `OneClick — Update v${remoteVersion} available`,
-    }).catch(() => {});
+    const title = highlight
+      ? `OneClick — Update v${remoteVersion}: ${highlight}`
+      : `OneClick — Update v${remoteVersion} available`;
+    await chrome.action.setTitle({ title }).catch(() => {});
 
     try {
       const [i16, i32] = await Promise.all([buildIconWithDot(16), buildIconWithDot(32)]);
@@ -96,8 +101,8 @@
       const isPackagedCrx =
         chrome.runtime.id === PACKAGED_ID || Boolean(manifest?.key);
       if (!currentVersion || isPackagedCrx) {
-        await applyToolbarState(false, null);
-        return { updateAvailable: false, latestVersion: null };
+        await applyToolbarState(false, null, null);
+        return { updateAvailable: false, latestVersion: null, highlight: null };
       }
 
       const controller = new AbortController();
@@ -107,16 +112,16 @@
           cache: "no-store",
           signal: controller.signal,
         });
-        if (!res.ok) return { updateAvailable: false, latestVersion: null };
+        if (!res.ok) return { updateAvailable: false, latestVersion: null, highlight: null };
         const xml = await res.text();
-        const latestVersion = parseRemoteVersion(xml);
+        const { latestVersion, highlight } = parseRemoteUpdate(xml);
         const updateAvailable = Boolean(
           latestVersion && isNewerVersion(latestVersion, currentVersion)
         );
-        await applyToolbarState(updateAvailable, latestVersion);
-        return { updateAvailable, latestVersion };
+        await applyToolbarState(updateAvailable, latestVersion, highlight);
+        return { updateAvailable, latestVersion, highlight };
       } catch {
-        return { updateAvailable: false, latestVersion: null };
+        return { updateAvailable: false, latestVersion: null, highlight: null };
       } finally {
         clearTimeout(timer);
         inflightCheck = null;

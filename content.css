@@ -389,6 +389,112 @@
 }
 
 /* =========================================================
+   PLAYER LEFT-BAR SEEK BUTTONS (-5s / +10s)
+   ========================================================= */
+#movie_player #my-yt-seek-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  margin: 0 4px 0 0;
+  padding: 0;
+  vertical-align: top;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+#movie_player.ad-showing #my-yt-seek-control,
+#movie_player.ytp-miniplayer #my-yt-seek-control {
+  display: none;
+}
+
+#movie_player .my-yt-seek-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  height: 26px;
+  padding: 0 9px;
+  margin: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.94);
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.15px;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  outline: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.15s ease,
+    transform 0.12s ease;
+}
+
+#movie_player.ytp-big-mode .my-yt-seek-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+#movie_player.ytp-delhi-modern #my-yt-seek-control {
+  gap: 8px;
+  margin: 0 6px 0 0;
+}
+
+#movie_player.ytp-delhi-modern .my-yt-seek-btn {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 28px;
+  background: rgba(0, 0, 0, 0.3);
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+}
+
+#movie_player.ytp-delhi-modern.ytp-big-mode .my-yt-seek-btn {
+  height: 48px;
+  padding: 0 15px;
+  font-size: 14px;
+}
+
+#movie_player .my-yt-seek-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+#movie_player.ytp-delhi-modern .my-yt-seek-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+#movie_player .my-yt-seek-btn:active {
+  transform: scale(0.95);
+}
+
+#movie_player .my-yt-seek-btn:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+#movie_player .my-yt-seek-btn-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+#movie_player.ytp-big-mode .my-yt-seek-btn-icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* =========================================================
    INVISIBLE 3-ZONE GESTURE & VIDEO SCROLL SPEED OSD
    ========================================================= */
 #movie_player #my-yt-osd-layer {

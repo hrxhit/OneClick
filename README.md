@@ -4,9 +4,9 @@
 
 # OneClick
 
-**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + inline hover slider & scroll wheel), 3) glide video quality (`Auto`, `144p`–`4K/8K`), 4) top-right volume glider + `Alt + Scroll` volume, and 5) invisible 3-zone video click & double-click gestures.**
+**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + inline hover slider & scroll wheel), 3) glide video quality (`Auto`, `144p`–`4K/8K`), 4) external `-5s` & `+10s` seek buttons right beside the timestamp, 5) top-right volume glider + `Alt + Scroll` volume, and 6) invisible 3-zone video click & double-click gestures.**
 
-![Version](https://img.shields.io/badge/version-2.4.0-000000?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.5.1-000000?style=flat-square)
 ![Manifest](https://img.shields.io/badge/manifest-V3-000000?style=flat-square)
 ![Browsers](https://img.shields.io/badge/browsers-Chrome%20%7C%20Brave%20%7C%20Edge-000000?style=flat-square)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20local-000000?style=flat-square)
@@ -41,7 +41,10 @@
   <img src="assets/quality-preview.png" alt="OneClick Quality Control Preview" width="100%" />
 </p>
 
-### 4. Top-Right Volume Glider & 3-Zone Gestures
+### 4. External Seek Buttons (`-5s` & `+10s`)
+- **One-click rewind & forward pills:** Clean **`-5s`** and **`+10s`** buttons sit right beside the player's timestamp pill in the bottom-left control bar (matching YouTube's frosted-pill player styling), triggering crisp seek jumps with an on-screen indicator.
+
+### 5. Top-Right Volume Glider & 3-Zone Gestures
 - **Top-Right Volume Glider (`0%` – `100%`):** Move your cursor inside the player to reveal a compact frosted pill (`100%`) in the top-right corner — hover to smoothly expand its inline slider, click the speaker icon to mute/unmute, or scroll directly on it. Automatically adapts in fullscreen, avoids YouTube's top-right buttons, hides on ads/miniplayer, and fast-hides when your cursor stops moving.
 - **Single-click anywhere:** Click once on the Left, Middle, or Right third of the video canvas to toggle Play / Pause cleanly without intercepting other YouTube extensions' overlays.
 - **Double-click Left (`-5s`) / Middle (`Fullscreen`) / Right (`+5s`):** The video screen is invisibly split into three equal thirds — double-click the Left third to rewind `5s`, the Middle third for default Fullscreen, or the Right third to skip forward `5s` with a brief auto-fading indicator.
@@ -52,7 +55,7 @@
 </p>
 
 ### Toggle Any Feature Anytime
-Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, **Quality**, **Top-Right Volume Glider**, **3-Zone Video Gestures**, **Video-Area Scroll Speed**, or **Alt + Scroll Volume** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
+Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, **Quality**, **Seek Buttons (`-5s / +10s`)**, **Top-Right Volume Glider**, **3-Zone Video Gestures**, **Video-Area Scroll Speed**, or **Alt + Scroll Volume** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
 
 ---
 
@@ -95,7 +98,7 @@ Restart your browser once after running, then open YouTube. Future releases auto
 <details>
 <summary><strong>Can I use only Transcript, Speed, Quality, or Gestures?</strong></summary>
 
-Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, Quality, Top-Right Volume Glider, 3-Zone Video Gestures, Video-Area Scroll Speed, or Alt + Scroll Volume ON or OFF independently anytime.
+Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, Quality, Seek Buttons, Top-Right Volume Glider, 3-Zone Video Gestures, Video-Area Scroll Speed, or Alt + Scroll Volume ON or OFF independently anytime.
 
 </details>
 

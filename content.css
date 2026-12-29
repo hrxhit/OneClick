@@ -104,6 +104,28 @@
   box-sizing: border-box;
 }
 
+#movie_player .my-yt-inline-shell {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 999px;
+  background: transparent;
+  box-sizing: border-box;
+  transition: background 0.16s ease;
+}
+
+#movie_player.ytp-big-mode .my-yt-inline-shell {
+  height: 36px;
+}
+
+#movie_player .my-yt-inline-control:hover .my-yt-inline-shell,
+#movie_player .my-yt-inline-control.is-open .my-yt-inline-shell,
+#movie_player .my-yt-inline-control:has(:focus-visible) .my-yt-inline-shell {
+  background: rgba(34, 34, 34, 0.82);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 #movie_player #my-yt-speed-btn,
 #movie_player #my-yt-quality-btn {
   display: inline-flex;
@@ -168,7 +190,12 @@
 #movie_player .my-yt-inline-control.is-open .my-yt-speed-pill,
 #movie_player .my-yt-inline-control:hover .my-yt-quality-pill,
 #movie_player .my-yt-inline-control.is-open .my-yt-quality-pill {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#movie_player #my-yt-speed-btn:hover .my-yt-speed-pill,
+#movie_player #my-yt-quality-btn:hover .my-yt-quality-pill {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 #movie_player #my-yt-speed-btn:focus-visible .my-yt-speed-pill,
@@ -197,6 +224,7 @@
 #movie_player .my-yt-inline-panel {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   width: 0;
   height: 100%;
   overflow: hidden;
@@ -211,7 +239,7 @@
 #movie_player .my-yt-inline-control:hover .my-yt-inline-panel,
 #movie_player .my-yt-inline-control.is-open .my-yt-inline-panel,
 #movie_player .my-yt-inline-control:has(:focus-visible) .my-yt-inline-panel {
-  width: 88px;
+  width: 92px;
   opacity: 1;
   pointer-events: auto;
   transition:
@@ -222,22 +250,22 @@
 #movie_player.ytp-big-mode .my-yt-inline-control:hover .my-yt-inline-panel,
 #movie_player.ytp-big-mode .my-yt-inline-control.is-open .my-yt-inline-panel,
 #movie_player.ytp-big-mode .my-yt-inline-control:has(:focus-visible) .my-yt-inline-panel {
-  width: 104px;
+  width: 106px;
 }
 
 #movie_player .my-yt-inline-panel-inner {
   display: flex;
   align-items: center;
-  width: 88px;
+  width: 92px;
   height: 100%;
-  padding: 0 8px 0 4px;
+  padding: 0 4px 0 11px;
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
 #movie_player.ytp-big-mode .my-yt-inline-panel-inner {
-  width: 104px;
-  padding: 0 10px 0 5px;
+  width: 106px;
+  padding: 0 5px 0 12px;
 }
 
 #movie_player .my-yt-slider-wrap {

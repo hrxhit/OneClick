@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OneClick",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "update_url": "https://raw.githubusercontent.com/hrxhit/OneClick/main/updates.xml",
   "description": "Copy YouTube transcripts with one click, control speed, quality & -5s/+10s seek, and navigate videos with 3-zone gestures.",
   "icons": {

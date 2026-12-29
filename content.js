@@ -803,7 +803,11 @@
 
     panelInner.appendChild(sliderWrap);
     panel.appendChild(panelInner);
-    control.append(btn, panel);
+
+    const shell = document.createElement("div");
+    shell.className = "my-yt-inline-shell";
+    shell.append(panel, btn);
+    control.appendChild(shell);
 
     controller.bindHover(control);
     control.addEventListener("wheel", onWheel, { passive: false });

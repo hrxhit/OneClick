@@ -6,7 +6,7 @@
 
 **Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + inline hover slider & scroll wheel), 3) glide video quality (`Auto`, `144p`–`4K/8K`), 4) external `-5s` & `+10s` seek buttons right beside the timestamp, 5) top-right volume glider + `Alt + Scroll` volume, and 6) invisible 3-zone video click & double-click gestures.**
 
-![Version](https://img.shields.io/badge/version-2.5.1-000000?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.5.2-000000?style=flat-square)
 ![Manifest](https://img.shields.io/badge/manifest-V3-000000?style=flat-square)
 ![Browsers](https://img.shields.io/badge/browsers-Chrome%20%7C%20Brave%20%7C%20Edge-000000?style=flat-square)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20local-000000?style=flat-square)
@@ -27,7 +27,7 @@
 
 ### 2. Speed
 - **One-click `1.5x` toggle:** Click the **`1x` / `1.5x`** pill inside the player bar to switch between normal and `1.5x` without opening YouTube menus.
-- **Inline hover slider & scroll (`0.25x` – `4x`):** Hover the speed pill to smoothly expand a YouTube-style inline slider right inside the control bar for fine `0.05x` dragging, or scroll directly on the pill or over any playing video (`0.25x` steps, or hold `Shift` for `0.05x` fine steps) with a crisp auto-fading on-screen badge while paused scrolling passes through to page scroll.
+- **Inline hover slider & scroll (`0.25x` – `4x`):** Hover the speed pill to smoothly expand a frosted pill-wrapped inline slider to the left—keeping the hovered button pinned in place—for fine `0.05x` dragging, or scroll directly on the pill or over any playing video (`0.25x` steps, or hold `Shift` for `0.05x` fine steps) with a crisp auto-fading on-screen badge while paused scrolling passes through to page scroll.
 
 <p align="center">
   <img src="assets/speed-preview.png" alt="OneClick Speed Control Preview" width="100%" />
@@ -35,7 +35,7 @@
 
 ### 3. Quality
 - **Smart 1080p / Auto toggle:** Click the **`Auto` / `1080p`** pill inside the player bar to switch to the best standard HD quality in priority order (**`1080p` → `720p` → `480p` → `360p`**) — capping one-click at `1080p60` on 4K videos while still giving older videos their maximum available quality, or click again to return to `Auto`.
-- **Stepped inline slider & scroll (`Auto`, `144p` – `4K/8K`):** Hover the quality pill to expand a stepped inline slider with dots for every available resolution (leftmost stop is **`Auto`**, stepping up to `1440p`, `4K/8K`, and Premium tiers), or scroll directly on the pill or slider with debounced zero-stutter switching.
+- **Stepped inline slider & scroll (`Auto`, `144p` – `4K/8K`):** Hover the quality pill to expand a frosted pill-wrapped stepped inline slider to the left—keeping the **`Auto` / `1080p`** button pinned in place—with dots for every available resolution (leftmost stop is **`Auto`**, stepping up to `1440p`, `4K/8K`, and Premium tiers), or scroll directly on the pill or slider with debounced zero-stutter switching.
 
 <p align="center">
   <img src="assets/quality-preview.png" alt="OneClick Quality Control Preview" width="100%" />
